@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local DialogueCamera = require(script.Parent.DialogueCamera)
+local mountPrompts = require(script.Parent.DialoguePromptView)
 local mountView = require(script.Parent.DialogueView)
 local UISounds = require(script.Parent.Parent.UI.UISounds)
 local packages = ReplicatedStorage:WaitForChild("Packages")
@@ -29,7 +30,9 @@ local function choose(index)
     end
 end
 
-trove:Add(mountView(player:WaitForChild("PlayerGui"), state, choose, cancel))
+local playerGui = player:WaitForChild("PlayerGui")
+trove:Add(mountView(playerGui, state, choose, cancel))
+trove:Add(mountPrompts(playerGui, state))
 trove:Connect(event.OnClientEvent, function(action, payload, reason)
     local current = state()
     if action == "node" then
