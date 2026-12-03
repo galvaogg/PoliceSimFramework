@@ -136,7 +136,7 @@ return function(selectedWeapon)
         ImageTransparency = function() return entranceAmount() * 0.8 end,
         LightColor = Color3.fromRGB(255, 253, 250),
         LightDirection = Vector3.new(-1, -1, -0.6),
-        Ambient = Color3.fromRGB(210, 218, 235),
+        Ambient = Color3.fromRGB(245, 248, 255),
         camera,
         world,
         create("TextButton")({
