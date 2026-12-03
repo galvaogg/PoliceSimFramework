@@ -1,6 +1,6 @@
 --!strict
 -- Design preview. Does nothing unless ReplicatedStorage has a "UIPreview" attribute set to
--- "shop", "hud" or "result". Set it from the command bar or an MCP execute call to look at a
+-- "shop", "hud", "playerhud" or "result". Set it from the command bar or an MCP execute call to look at a
 -- screen in Play mode; clear it (nil) to remove the screen. Gameplay never sets this attribute.
 
 local Players = game:GetService("Players")
@@ -14,10 +14,14 @@ end
 local screens: { [string]: string } = {
     shop = "Shop",
     hud = "MissionHud",
+    playerhud = "PlayerHud",
     result = "IncidentResult",
 }
 
-local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local PlayerHudData = require(script.Parent.Parent.PlayerHud.PlayerHudData)
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 local dispose: (() -> ())? = nil
 local revision = 0
 
@@ -39,7 +43,10 @@ local function refresh()
     local snapshot = script.Parent:Clone()
     local ok, unmount = pcall(function()
         local module = snapshot.Screens:FindFirstChild(screenName) :: ModuleScript
-        return require(module)(playerGui)
+        return require(module)(playerGui, function()
+            -- Placeholder values; Cash and Xp attributes on the player still override them.
+            return PlayerHudData(player, { cash = 2400, xp = 3180 })
+        end)
     end)
     if not ok then
         snapshot:Destroy()
