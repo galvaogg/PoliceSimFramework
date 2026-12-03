@@ -37,7 +37,7 @@ local supervisor = {
         choices = { { label = "Start my shift.", action = "startShift" } },
     },
     active = {
-        text = "You're on duty. Your Glock 22 is in your inventory. Check in with Bennett for the entrance call.",
+        text = "You're on duty. Check in with Bennett for the entrance call.",
         waypoint = "bennett",
         waypointLabel = "First call",
         choices = { { label = "End my shift.", action = "endShift" } },
@@ -50,27 +50,13 @@ local supervisor = {
         text = "I can't start your shift while equipment or dispatch is unavailable.",
         choices = { { label = "Try again.", action = "startShift" } },
     },
-    ended = { text = "You're off duty. Your sidearm has been returned." },
+    ended = { text = "You're off duty. Your duty weapon has been returned." },
 }
 
 local armory = {
     greeting = {
-        text = "Welcome to the armory. We issue the Glock 22 as the standard duty sidearm.",
-        choices = {
-            { label = "Collect my duty sidearm.", action = "collectSidearm" },
-            { label = "Where do I start my shift?", nextNode = "duty" },
-        },
-    },
-    duty = station.duty,
-    offDuty = {
-        text = "Check in with Sergeant Reed before collecting duty equipment.",
-        waypoint = "reed",
-        waypointLabel = "Shift supervisor",
-    },
-    issued = { text = "Your duty sidearm is in your inventory." },
-    unavailable = {
-        text = "The duty sidearm is unavailable right now.",
-        choices = { { label = "Try again.", action = "collectSidearm" } },
+        text = "Welcome to the armory.",
+        opensArmory = true,
     },
 }
 

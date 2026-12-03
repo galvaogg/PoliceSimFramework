@@ -16,6 +16,7 @@ local create = Vide.create
 export type Props = {
     name: any,
     price: any,
+    subtitle: string?,
     state: any?,
     activated: (() -> ())?,
     preview: Instance?,
@@ -196,6 +197,12 @@ return function(props: Props)
             name = "Name",
             layoutOrder = 2,
             wrap = true,
+        }),
+        props.subtitle and Text("caption", {
+            name = "Subtitle",
+            text = props.subtitle,
+            color = color.text.secondary,
+            layoutOrder = 3,
         }),
         not props.fillCell and Text("label", {
             name = "Price",

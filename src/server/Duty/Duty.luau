@@ -1,8 +1,9 @@
 local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArmoryCatalog"))
 
 local Duty = {}
-local SIDEARM = "Glock 22"
-local ISSUED_TAG = "DutySidearm"
+local ISSUED_TAG = "DutyWeapon"
 
 local function findIssued(container)
     for _, item in container:GetChildren() do
@@ -12,23 +13,29 @@ local function findIssued(container)
     end
 end
 
-local function issue(player, character)
+local function issue(player, character, weapon)
     local backpack = player:FindFirstChildOfClass("Backpack")
     if not backpack then
         return false
     end
-    if findIssued(backpack) or findIssued(character) then
+    local carried = findIssued(backpack)
+    local equipped = findIssued(character)
+    local current = carried or equipped
+    if current and current.Name == weapon.name then
         return true
     end
     local tools = ServerStorage:FindFirstChild("ACS_Tools")
-    local template = tools and tools:FindFirstChild(SIDEARM)
+    local template = tools and tools:FindFirstChild(weapon.name)
     if not template or not template:IsA("Tool") or not template.Archivable then
         return false
     end
-    local sidearm = template:Clone()
-    sidearm.CanBeDropped = false
-    sidearm:AddTag(ISSUED_TAG)
-    sidearm.Parent = backpack
+    local issuedTool = template:Clone()
+    issuedTool.CanBeDropped = false
+    issuedTool:AddTag(ISSUED_TAG)
+    if current then
+        current:Destroy()
+    end
+    issuedTool.Parent = backpack
     return true
 end
 
@@ -46,7 +53,7 @@ function Duty.startShift(player, character, dispatchAvailable)
     if status then
         return status
     end
-    if not dispatchAvailable or not issue(player, character) then
+    if not dispatchAvailable or not issue(player, character, catalog[1]) then
         return "unavailable"
     end
     character:SetAttribute("DutyStatus", "active")
@@ -67,11 +74,21 @@ function Duty.endShift(player, character)
     return "ended"
 end
 
-function Duty.collectSidearm(player, character)
+function Duty.currentWeapon(player, character)
+    local backpack = player:FindFirstChildOfClass("Backpack")
+    local tool = findIssued(character) or (backpack and findIssued(backpack))
+    return tool and tool.Name
+end
+
+function Duty.collectWeapon(player, character, index)
     if not character:GetAttribute("DutyStatus") then
-        return "offDuty"
+        return false, "Start your shift with Sergeant Reed to collect a weapon."
     end
-    return if issue(player, character) then "issued" else "unavailable"
+    local weapon = type(index) == "number" and index % 1 == 0 and catalog[index]
+    if not weapon or not issue(player, character, weapon) then
+        return false, "This weapon could not be issued."
+    end
+    return true, weapon.name
 end
 
 function Duty.completeCheck(_, character)

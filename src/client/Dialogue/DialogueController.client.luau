@@ -7,6 +7,7 @@ local mountPrompts = require(script.Parent.DialoguePromptView)
 local mountView = require(script.Parent.DialogueView)
 local mountGuide = require(script.Parent.Parent.GearLocker.LockerGuide)
 local mountLocker = require(script.Parent.Parent.GearLocker.LockerView)
+local mountArmory = require(script.Parent.Parent.Armory.ArmoryView)
 local UISounds = require(script.Parent.Parent.UI.UISounds)
 local packages = ReplicatedStorage:WaitForChild("Packages")
 local Vide = require(packages:WaitForChild("Vide"))
@@ -21,6 +22,8 @@ local current
 local disposeGuide
 local disposeLocker
 local onEquipped
+local disposeArmory
+local onWeaponCollected
 
 local function clearGuide()
     if disposeGuide then
@@ -34,6 +37,12 @@ local function closeLocker()
         disposeLocker()
         disposeLocker = nil
         onEquipped = nil
+        lockerOpen(false)
+    end
+    if disposeArmory then
+        disposeArmory()
+        disposeArmory = nil
+        onWeaponCollected = nil
         lockerOpen(false)
     end
 end
@@ -60,7 +69,10 @@ end))
 trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
     if action == "node" then
         if not current or current.id ~= payload.id then
-            DialogueCamera.focus(payload.focus)
+            player:SetAttribute("StationInteractionOpen", true)
+            if not payload.opensArmory then
+                DialogueCamera.focus(payload.focus)
+            end
             UISounds.play("open")
         end
         current = payload
@@ -85,6 +97,18 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
                 end,
                 cancel
             )
+        elseif payload.opensArmory and character then
+            lockerOpen(true)
+            state(nil)
+            disposeArmory, onWeaponCollected = mountArmory(
+                playerGui,
+                character,
+                payload.issuedWeapon,
+                function(index)
+                    event:FireServer("collectWeapon", payload.id, payload.revision, index)
+                end,
+                cancel
+            )
         else
             state(payload)
         end
@@ -93,9 +117,12 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
         state(nil)
         closeLocker()
         UISounds.play("close")
-        DialogueCamera.release(result == "unavailable")
+        DialogueCamera.release(true)
+        player:SetAttribute("StationInteractionOpen", nil)
     elseif action == "equipped" and current and current.id == payload and onEquipped then
         onEquipped(result, itemIds)
+    elseif action == "weaponCollected" and current and current.id == payload and onWeaponCollected then
+        onWeaponCollected(result, itemIds)
     end
 end)
 
@@ -106,14 +133,16 @@ trove:Connect(player.CharacterRemoving, function()
     closeLocker()
     clearGuide()
     DialogueCamera.release(true)
+    player:SetAttribute("StationInteractionOpen", nil)
 end)
 
 trove:Connect(workspace:GetPropertyChangedSignal("CurrentCamera"), function()
     DialogueCamera.release(true)
 end)
 
-trove:Connect(UserInputService.InputBegan, function(input, processed)
-    if (not processed or lockerOpen()) and (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.ButtonB) then
+trove:Connect(UserInputService.InputBegan, function(input)
+    if current and not UserInputService:GetFocusedTextBox()
+        and (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.ButtonB) then
         cancel()
     end
 end)
@@ -123,5 +152,6 @@ script.Destroying:Connect(function()
     closeLocker()
     clearGuide()
     DialogueCamera.release(true)
+    player:SetAttribute("StationInteractionOpen", nil)
     trove:Destroy()
 end)

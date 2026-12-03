@@ -20,7 +20,6 @@ local nextSessionId = 0
 local nodeActions = {
     startShift = duty.startShift,
     endShift = duty.endShift,
-    collectSidearm = duty.collectSidearm,
     completeCheck = duty.completeCheck,
 }
 
@@ -111,6 +110,8 @@ local function showNode(player, session, nodeId)
         waypointLabel = node.waypointLabel,
         clearWaypoint = nodeId == "ended" or nodeId == "complete",
         opensLocker = node.opensLocker,
+        opensArmory = node.opensArmory,
+        issuedWeapon = if node.opensArmory then duty.currentWeapon(player, session.character) else nil,
     })
 end
 
@@ -167,6 +168,21 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
     end
 
     local now = os.clock()
+    if action == "collectWeapon" then
+        if not session.node.opensArmory or revision ~= session.revision or now < session.nextChoiceAt then
+            return
+        end
+        if now >= session.deadline or player.Character ~= session.character
+            or not canInteract(player, session.prompt, 3) then
+            close(player, "unavailable")
+            return
+        end
+        session.nextChoiceAt = now + CHOICE_INTERVAL
+        session.deadline = now + SESSION_TIMEOUT
+        local confirmed, result = duty.collectWeapon(player, session.character, index)
+        event:FireClient(player, "weaponCollected", session.id, confirmed, result)
+        return
+    end
     if action == "equip" then
         if not session.node.opensLocker or revision ~= session.revision or now < session.nextChoiceAt then
             return

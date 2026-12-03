@@ -6,6 +6,16 @@ local Motion = require(script.Parent.Parent.UI.Motion)
 local FIELD_OF_VIEW = 35
 local FIELD_SLOPE = 2 * math.tan(math.rad(FIELD_OF_VIEW / 2))
 
+local R6_OFFSETS = {
+    HumanoidRootPart = Vector3.zero,
+    Torso = Vector3.zero,
+    Head = Vector3.new(0, 1.5, 0),
+    ["Left Arm"] = Vector3.new(-1.5, 0, 0),
+    ["Right Arm"] = Vector3.new(1.5, 0, 0),
+    ["Left Leg"] = Vector3.new(-0.5, -2, 0),
+    ["Right Leg"] = Vector3.new(0.5, -2, 0),
+}
+
 local function restPose(part)
     for _, joint in part:GetChildren() do
         if joint:IsA("Motor6D") and joint.Part0 == part and joint.Part1 then
@@ -22,11 +32,13 @@ local function snapshot(character)
     local avatar = character:Clone()
     character.Archivable = archivable
     avatar.Name = "PreviewAvatar"
+    local humanoid = avatar:FindFirstChildOfClass("Humanoid")
+    local isR6 = humanoid and humanoid.RigType == Enum.HumanoidRigType.R6
 
     for _, child in avatar:GetChildren() do
         if
             not (
-                child:IsA("BasePart")
+                (child:IsA("BasePart") and (not isR6 or R6_OFFSETS[child.Name]))
                 or child:IsA("Humanoid")
                 or child:IsA("Accessory")
                 or child:IsA("BodyColors")
@@ -54,7 +66,6 @@ local function snapshot(character)
             child.LocalTransparencyModifier = 0
         end
     end
-    local humanoid = avatar:FindFirstChildOfClass("Humanoid")
     if humanoid then
         humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
     end
@@ -62,7 +73,16 @@ local function snapshot(character)
     avatar:PivotTo(CFrame.identity)
     local root = avatar:FindFirstChild("HumanoidRootPart")
     if root then
-        restPose(root)
+        if isR6 then
+            for name, offset in R6_OFFSETS do
+                local part = avatar:FindFirstChild(name)
+                if part then
+                    part.CFrame = CFrame.new(offset)
+                end
+            end
+        else
+            restPose(root)
+        end
     end
 
     -- The body and accessory handles are anchored, so place each handle on its welded body part again.
