@@ -5,7 +5,7 @@ A Roblox police simulator prototype built around an endless patrol loop. Players
 ## Gameplay loop
 
 1. **Visit the gear locker.** Talk to Carter at the police station to preview and equip the patrol uniform, duty belt, and either shoulder patch. Ask another officer for directions to get an on-screen arrow.
-2. **Go on duty.** Talk to a second station NPC to start a shift, collect duty equipment, and receive the first call.
+2. **Go on duty.** Talk to Sergeant Reed to start a shift, receive the standard Glock 22, and get the first call. Morgan runs the armory and can reissue a missing sidearm while the officer is on duty.
 3. **Respond to the call.** Follow an on-screen arrow to the assigned NPC at the call location. Talk to the NPC to learn what happened and accept the mission.
 4. **Resolve the incident.** Complete the objective at the location. Once the incident is resolved, the player becomes available for the next call.
 
@@ -47,6 +47,14 @@ To add a conversation, define its speaker, starting node, and choices in `src/se
 The locker uses the Siren shop design system and assets from `ReplicatedStorage.Equipment`. Categories on the left filter the catalog and frame the avatar by outfit, waist, or shoulder. The preview keeps equipped and tried-on pieces together as the player browses. `src/shared/LockerCatalog.luau` maps the standard uniform and belt and the four variants for each patch slot. **Equip outfit** applies the displayed combination to the current character through Carter's dialogue session. Gear is cosmetic and resets when the character respawns.
 
 The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model. The model owns two disabled curve beams in `Lanes` and red/blue beam pairs with shared tips in `Chevrons`. The client animates the authored beams locally until arrival. The HUD arrow also works in places without the rig.
+
+## Patrol duty and ACS
+
+The first call is the station entrance check. Start a shift with Reed, follow the waypoint to Bennett, and report the entrance clear. The officer is then available for dispatch. Talking to Reed again can end the shift and return the sidearm. A new character starts off duty.
+
+The station place owns Morgan's R6 rig, the three dialogue prompts (`reed`, `armory`, and `bennett`), and the `Workspace.ACS_WorkSpace` folder with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute.
+
+Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The ACS demo arsenal and weapon dropping are disabled. The imported arsenal contains only the Glock 22 Tool and model. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
 
 ## Asset uploads
 

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local catalog = require(script.Parent.DialogueCatalog)
+local duty = require(script.Parent.Parent.Duty.Duty)
 local lockerCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockerCatalog"))
 local equip = require(script.Parent.Parent.GearLocker.Equip)
 local event = ReplicatedStorage:WaitForChild("DialogueEvent")
@@ -16,12 +17,22 @@ local CHOICE_INTERVAL = 0.18
 local sessions = {}
 local nextSessionId = 0
 
+local nodeActions = {
+    startShift = duty.startShift,
+    endShift = duty.endShift,
+    collectSidearm = duty.collectSidearm,
+    completeCheck = duty.completeCheck,
+}
+
 for dialogueId, dialogue in catalog do
     assert(dialogue.nodes[dialogue.start], `Missing start node for dialogue {dialogueId}`)
     for nodeId, node in dialogue.nodes do
         assert(type(node.text) == "string" and node.text ~= "", `Missing text in {dialogueId}/{nodeId}`)
         for _, choice in node.choices or {} do
-            assert(dialogue.nodes[choice.nextNode], `Missing target {choice.nextNode} in {dialogueId}/{nodeId}`)
+            assert(
+                if choice.action then nodeActions[choice.action] else dialogue.nodes[choice.nextNode],
+                `Invalid choice in {dialogueId}/{nodeId}`
+            )
         end
     end
 end
@@ -97,6 +108,8 @@ local function showNode(player, session, nodeId)
         choices = labels,
         focus = session.focus,
         waypoint = node.waypoint and waypointPosition(node.waypoint),
+        waypointLabel = node.waypointLabel,
+        clearWaypoint = nodeId == "ended" or nodeId == "complete",
         opensLocker = node.opensLocker,
     })
 end
@@ -140,7 +153,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
         nextChoiceAt = 0,
     }
     sessions[player] = session
-    showNode(player, session, dialogue.start)
+    showNode(player, session, duty.startNode(session.character, dialogueId) or dialogue.start)
 end)
 
 event.OnServerEvent:Connect(function(player, action, id, revision, index)
@@ -208,7 +221,12 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
     end
 
     session.nextChoiceAt = now + CHOICE_INTERVAL
-    showNode(player, session, choices[index].nextNode)
+    local choice = choices[index]
+    local nextNode = choice.nextNode
+    if choice.action then
+        nextNode = nodeActions[choice.action](player, session.character, waypointPosition("bennett") ~= nil)
+    end
+    showNode(player, session, nextNode)
 end)
 
 local elapsed = 0

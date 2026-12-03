@@ -9,12 +9,12 @@ local bindTrail = require(script.Parent.GuideTrail)
 local horizontal = Vector3.new(1, 0, 1)
 local ARRIVAL_DISTANCE = 8
 
-return function(playerGui, character, target, arrived)
+return function(playerGui, character, target, arrived, label)
     return mountScreen(function()
         local rotation = Vide.source(0)
         local distance = Vide.source("")
         local visible = Vide.source(false)
-        local drawTrail = bindTrail()
+        local drawTrail = if label then nil else bindTrail()
         local heading
         if drawTrail then
             Vide.cleanup(drawTrail)
@@ -52,7 +52,7 @@ return function(playerGui, character, target, arrived)
             Name = "GearLockerGuide",
             Enabled = visible,
             DisplayOrder = 5,
-            DirectionArrow(distance, rotation, "Gear locker", true),
+            DirectionArrow(distance, rotation, label or "Gear locker", true),
         })
     end, playerGui)
 end

@@ -65,9 +65,12 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
         end
         current = payload
         local character = player.Character
+        if payload.clearWaypoint then
+            clearGuide()
+        end
         if payload.waypoint and character then
             clearGuide()
-            disposeGuide = mountGuide(playerGui, character, payload.waypoint, clearGuide)
+            disposeGuide = mountGuide(playerGui, character, payload.waypoint, clearGuide, payload.waypointLabel)
         end
         if payload.opensLocker and character then
             clearGuide()
