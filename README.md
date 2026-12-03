@@ -52,7 +52,9 @@ The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model.
 
 The first call is the station entrance check. Start a shift with Reed, follow the waypoint to Bennett, and report the entrance clear. The officer is then available for dispatch. Talking to Reed again can end the shift and return the issued weapon. A new character starts off duty.
 
-The station place owns Morgan's R6 rig, the armory counter, the dialogue prompts, and the `Workspace.ACS_WorkSpace` folder with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
+The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the same uniform and rig as Bennett with a different skin tone and face. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
+
+The place also owns `Workspace.ACS_WorkSpace` with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders.
 
 Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The armory issues the Glock 22, CBC Pump, and M4 [EOTech], one at a time, during an active shift. The ACS demo arsenal, dropping, and visible chest holsters are disabled. The ACS client pauses weapon input, camera updates, and the first-person model during station interactions. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
 
