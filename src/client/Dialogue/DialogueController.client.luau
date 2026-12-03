@@ -57,7 +57,7 @@ trove:Add(mountView(playerGui, state, choose, cancel))
 trove:Add(mountPrompts(playerGui, function()
     return if lockerOpen() then true else state()
 end))
-trove:Connect(event.OnClientEvent, function(action, payload, result, itemId)
+trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
     if action == "node" then
         if not current or current.id ~= payload.id then
             DialogueCamera.focus(payload.focus)
@@ -77,8 +77,8 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemId)
             disposeLocker, onEquipped = mountLocker(
                 playerGui,
                 character,
-                function(id)
-                    event:FireServer("equip", payload.id, payload.revision, id)
+                function(ids)
+                    event:FireServer("equip", payload.id, payload.revision, ids)
                 end,
                 cancel
             )
@@ -92,7 +92,7 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemId)
         UISounds.play("close")
         DialogueCamera.release(result == "unavailable")
     elseif action == "equipped" and current and current.id == payload and onEquipped then
-        onEquipped(result, itemId)
+        onEquipped(result, itemIds)
     end
 end)
 

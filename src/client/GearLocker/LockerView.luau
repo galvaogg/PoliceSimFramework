@@ -28,22 +28,31 @@ return function(playerGui, character, equip, close)
         equipped = function(item)
             return equipped[item.slot]() == item.id
         end,
-        equip = function(item)
+        equip = function(outfit)
+            local ids = {}
+            for _, tab in catalog.tabs do
+                local item = outfit[tab.items[1].slot]
+                if item then
+                    table.insert(ids, item.id)
+                end
+            end
             clearStatus()
-            equip(item.id)
+            equip(ids)
         end,
         status = status,
         close = close,
     })
 
-    local function onEquipped(applied, itemId)
+    local function onEquipped(applied, itemIds)
         clearStatus()
         if applied then
-            local item = catalog.byId[itemId]
-            equipped[item.slot](itemId)
-            status({ text = item.name .. " equipped", success = true })
+            for _, itemId in itemIds do
+                local item = catalog.byId[itemId]
+                equipped[item.slot](itemId)
+            end
+            status({ text = "Outfit equipped", success = true })
         else
-            status({ text = "Could not equip this item. Try again.", success = false })
+            status({ text = "Could not equip this outfit. Try again.", success = false })
         end
         dismissal = task.delay(2.8, function()
             dismissal = nil
