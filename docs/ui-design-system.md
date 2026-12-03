@@ -1,0 +1,53 @@
+# UI design system (Siren)
+
+Figma source: `PoliceSimFramework UI` (pages Design System and Screens). Code lives in `src/client/UI`.
+
+## Tokens
+
+`src/client/UI/Theme.luau` mirrors the Figma variables: `Theme.color`, `Theme.space`, `Theme.stroke`, `Theme.text` (Oswald) and `Theme.textures`. Change a value there, not in a component.
+
+Font: `rbxasset://fonts/families/Oswald.json` (Regular, Medium, Bold). Same family as Figma, so no substitute is needed.
+
+## Language, text size and motion
+
+All interface copy is English. Text sizes are defined for 1080p (body 24, button 24, heading 30, title 38); `Responsive.container` scales the whole interface from that reference (clamped to 0.85x-2x) so text stays proportional on every screen.
+
+`Motion.spring(goal, period?, from?)` wraps Vide's critically damped spring (no overshoot). Periods live in `Theme.motion` (fast 0.12, base 0.22, slow 0.38). Buttons and cards ease color on hover and press, progress bars ease to new values, and the dialogue bar slides up and fades in, follows its content height, and fades out on close. Vide steps springs on Heartbeat by itself.
+
+## Components (`src/client/UI/Components`)
+
+| Module | Use |
+|---|---|
+| `Text(style, props)` | TextLabel with a Theme text style |
+| `Button(props)` | `primary`, `secondary` or `ghost`; `variant` and `disabled` may be functions |
+| `Chip(props)` | `alert`, `neutral`, `success` tag |
+| `Progress(props)` | 0..1 bar |
+| `Panel(props, body)` | Titled container with textured backdrop |
+| `ItemCard(props)` | Shop item, `default` / `selected` / `owned` |
+| `ObjectiveCard(props)` | Mission objective for the HUD |
+| `Textures.backdrop(opts)` | Halftone (red left, blue right), speed lines, edge glow |
+
+`AutoScale(refW, refH)` fits a fixed-size layout (1920 x 1080 from Figma) to the viewport.
+
+Keep scale-sized decoration in the outer shell. `Panel`, `ObjectiveCard` and the dialogue bar size that shell from an inner content frame. `Responsive.measure` reads its unscaled layout height after parenting.
+
+## Dialogue
+
+`src/client/Dialogue/DialogueView.luau` now renders the Siren wide bar. Its signature, typewriter, sounds and the `choose` / `cancel` contract are unchanged. Replies wrap onto extra rows, so any number of choices works; one reply becomes the primary button. The previous view (blue panel) was replaced; it was never committed, so a backup copy was kept outside the repository.
+
+## Textures
+
+`Theme.textures` holds the Image asset IDs of the white originals, tinted at runtime with `ImageColor3`. Empty IDs skip a layer, so the UI also works without them.
+
+| Key | Source file | Decal ID (upload) | Image ID (used in code) |
+|---|---|---|---|
+| `halftone` | `assets/kek_square_halftone_1.png` | 139428048790998 | 72473914833198 |
+| `speedlines` | `assets/kek_speedlines_1.png` | 86120089863307 | 83860541193756 |
+| `light` | `assets/kek_light_1.png` | 75595887832338 | 76809292300186 |
+| `slash` | `assets/kek_slash_1.png` | 83257219335775 | 120970796168889 |
+
+Uploads were created as Decals, which also creates an Image asset. `ImageLabel` needs the Image ID (read it with `InsertService:LoadAsset(decalId)` and `Decal.Texture`). Uploading through the Studio MCP needs the `assets` directory approved under Assistant Settings -> MCP Permissions -> Open Cloud upload directories.
+
+## Previewing screens
+
+Screens in `src/client/UI/Screens` (`Shop`, `MissionHud`, `IncidentResult`) use placeholder data. In Play mode, set `ReplicatedStorage:SetAttribute("UIPreview", "shop")` (or `"hud"`, `"result"`) from the client command bar; set it to `nil` to remove the screen. Nothing sets this attribute in gameplay.
