@@ -111,7 +111,7 @@ local function avatarFrame(avatar, item, limb)
     )
 end
 
-return function(itemSource, character, isThumbnail)
+return function(itemSource, character, isThumbnail, outfitSource)
     local world = Instance.new("WorldModel")
     local camera = Instance.new("Camera")
     camera.FieldOfView = FIELD_OF_VIEW
@@ -151,15 +151,7 @@ return function(itemSource, character, isThumbnail)
         end
     end)
 
-    local applied = {}
-    local framing = Vide.source(full)
-    Vide.effect(function()
-        local item = itemSource()
-        for _, piece in applied do
-            piece:Destroy()
-        end
-        table.clear(applied)
-
+    local function mountItem(item)
         if item.slot == "Uniform" then
             local shirt = catalog.getAsset(item, "Shirt", "Shirt")
             local pants = catalog.getAsset(item, "Pants", "Pants")
@@ -167,49 +159,60 @@ return function(itemSource, character, isThumbnail)
                 for _, piece in clothes do
                     piece.Parent = nil
                 end
-                applied = { shirt:Clone(), pants:Clone() }
-                for _, piece in applied do
-                    piece.Parent = avatar
-                end
-            else
-                for _, piece in clothes do
-                    piece.Parent = avatar
-                end
+                local previewShirt, previewPants = shirt:Clone(), pants:Clone()
+                previewShirt.Parent = avatar
+                previewPants.Parent = avatar
+                return { previewShirt, previewPants }, full
             end
-            framing(full)
-            return
-        end
-
-        for _, piece in clothes do
-            piece.Parent = avatar
+            for _, piece in clothes do
+                piece.Parent = avatar
+            end
+            return {}, full
         end
         local gear, anchor = catalog.cloneGear(item)
         if not gear then
-            framing(full)
-            return
+            return {}, full
         end
         if avatar then
             local limb = catalog.placeGear(avatar, item, gear, anchor)
             if not limb then
                 gear:Destroy()
-                framing(full)
-                return
+                return {}, full
             end
-            gear.Name = "PreviewGear"
+            gear.Name = "Preview_" .. item.slot
             gear.Parent = avatar
-            framing(avatarFrame(avatar, item, limb))
-        else
-            gear.PrimaryPart = anchor
-            gear:PivotTo(CFrame.identity)
-            gear.Parent = world
-            local bounds, size = gear:GetBoundingBox()
-            local belt = item.slot == "belt"
-            local yaw = if belt then 28 elseif item.slot == "Rpatch" then 90 else -90
-            framing(
-                frame(bounds.Position, if belt then size.X else size.Z, size.Y, if belt then size.Z else size.X, yaw)
-            )
+            return { gear }, avatarFrame(avatar, item, limb)
         end
-        applied[1] = gear
+
+        gear.PrimaryPart = anchor
+        gear:PivotTo(CFrame.identity)
+        gear.Parent = world
+        local bounds, size = gear:GetBoundingBox()
+        local belt = item.slot == "belt"
+        local yaw = if belt then 28 elseif item.slot == "Rpatch" then 90 else -90
+        return { gear },
+            frame(bounds.Position, if belt then size.X else size.Z, size.Y, if belt then size.Z else size.X, yaw)
+    end
+
+    local applied = {}
+    local framing = Vide.source(full)
+    Vide.effect(function()
+        local active = itemSource()
+        local outfit = if outfitSource then outfitSource() else { [active.slot] = active }
+        for slot, item in outfit do
+            local previous = applied[slot]
+            if not previous or previous.item ~= item then
+                if previous then
+                    for _, piece in previous.pieces do
+                        piece:Destroy()
+                    end
+                end
+                local pieces, view = mountItem(item)
+                applied[slot] = { item = item, pieces = pieces, view = view }
+            end
+        end
+        local focus = applied[active.slot]
+        framing(if focus then focus.view else full)
     end)
 
     local aspect = Vide.source(1)

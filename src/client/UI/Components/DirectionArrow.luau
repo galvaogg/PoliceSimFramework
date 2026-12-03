@@ -4,7 +4,7 @@ local Theme = require(script.Parent.Parent.Theme)
 local Text = require(script.Parent.Text)
 local create = Vide.create
 
-return function(distance, rotation, title)
+return function(distance, rotation, title, siren)
     return create("Frame")({
         Name = "DirectionArrow",
         AnchorPoint = Vector2.new(0.5, 0),
@@ -30,8 +30,16 @@ return function(distance, rotation, title)
                 Text = "▲",
                 Font = Enum.Font.SourceSansBold,
                 TextSize = 48,
-                TextColor3 = Theme.color.accent.primary,
+                TextColor3 = siren and Theme.color.text.primary or Theme.color.accent.primary,
                 TextStrokeTransparency = 0.2,
+                siren and create("UIGradient")({
+                    Color = ColorSequence.new({
+                        ColorSequenceKeypoint.new(0, Theme.color.accent.primary),
+                        ColorSequenceKeypoint.new(0.48, Theme.color.accent.primary),
+                        ColorSequenceKeypoint.new(0.52, Theme.color.accent.secondary),
+                        ColorSequenceKeypoint.new(1, Theme.color.accent.secondary),
+                    }),
+                }),
             }),
         }),
         Text("heading", {

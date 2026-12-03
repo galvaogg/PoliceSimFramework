@@ -42,11 +42,13 @@ return function(parent, locker)
         end))
         local active = Vide.source(1)
         local selected = {}
+        local initialOutfit = {}
         for index, tab in locker.tabs do
             local initial = tab.items[1]
             for _, entry in tab.items do
                 if locker.equipped(entry) then
                     initial = entry
+                    initialOutfit[entry.slot] = entry
                     break
                 end
             end
@@ -54,6 +56,16 @@ return function(parent, locker)
         end
         local function item()
             return selected[active()]()
+        end
+        initialOutfit[item().slot] = item()
+        local outfit = Vide.source(initialOutfit)
+        local function tryOn(entry)
+            local current = outfit()
+            if current[entry.slot] ~= entry then
+                local nextOutfit = table.clone(current)
+                nextOutfit[entry.slot] = entry
+                outfit(nextOutfit)
+            end
         end
 
         local layout = Vide.derive(function()
@@ -107,6 +119,7 @@ return function(parent, locker)
                     end,
                     activated = function()
                         UISounds.play("activate")
+                        tryOn(selected[index]())
                         active(index)
                     end,
                 })
@@ -131,6 +144,7 @@ return function(parent, locker)
                         end,
                         activated = function()
                             UISounds.play("activate")
+                            tryOn(entry)
                             selected[index](entry)
                         end,
                         preview = locker.preview(function()
@@ -361,7 +375,7 @@ return function(parent, locker)
                                 ScaleType = Enum.ScaleType.Fit,
                             }),
                             Textures.backdrop({ halftone = 0, speedlines = 0.1 }),
-                            locker.preview(item, false),
+                            locker.preview(item, false, outfit),
                             Vide.show(function()
                                 return locker.status() ~= ""
                             end, function()

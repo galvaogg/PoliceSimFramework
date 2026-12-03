@@ -14,8 +14,8 @@ return function(playerGui, character, equip, close)
 
     local unmount = LockerScreen(playerGui, {
         tabs = catalog.tabs,
-        preview = function(item, isThumbnail)
-            return GearPreview(item, character, isThumbnail)
+        preview = function(item, isThumbnail, outfit)
+            return GearPreview(item, character, isThumbnail, outfit)
         end,
         equipped = function(item)
             return equipped[item.slot]() == item.id
