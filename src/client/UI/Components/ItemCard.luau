@@ -19,8 +19,8 @@ export type Props = {
     activated: (() -> ())?,
     preview: Instance?,
     layoutOrder: number?,
-    visible: (() -> boolean)?,
-    ownedLabel: string?,
+    fillCell: boolean?,
+    equipped: (() -> boolean)?,
 }
 
 local color = Theme.color
@@ -48,7 +48,7 @@ return function(props: Props)
 
     local previewChildren = {
         Name = "Preview",
-        Size = UDim2.new(1, 0, 0, 150),
+        Size = if props.fillCell then UDim2.new(1, 0, 1, -76) else UDim2.new(1, 0, 0, 150),
         BackgroundColor3 = color.surface.raised,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -57,21 +57,26 @@ return function(props: Props)
         table.insert(previewChildren, props.preview)
     end
 
+    local function enter()
+        hover(true)
+        UISounds.play("focus")
+    end
+
     return create("TextButton")({
         Name = "ItemCard",
-        Visible = props.visible,
         LayoutOrder = props.layoutOrder or 0,
         Text = "",
         AutoButtonColor = false,
         Size = UDim2.fromOffset(200, 0),
-        AutomaticSize = Enum.AutomaticSize.Y,
+        AutomaticSize = if props.fillCell then Enum.AutomaticSize.None else Enum.AutomaticSize.Y,
         BackgroundColor3 = background,
         BorderSizePixel = 0,
-        MouseEnter = function()
-            hover(true)
-            UISounds.play("focus")
-        end,
+        MouseEnter = enter,
+        SelectionGained = enter,
         MouseLeave = function()
+            hover(false)
+        end,
+        SelectionLost = function()
             hover(false)
         end,
         Activated = props.activated,
@@ -91,12 +96,24 @@ return function(props: Props)
             Color = border,
         }),
         create("Frame")(previewChildren),
-        Text("heading", { text = props.name, name = "Name", layoutOrder = 2, wrap = true }),
-        Text("label", {
+        Text(if props.fillCell then "button" else "heading", {
+            text = props.name,
+            name = "Name",
+            layoutOrder = 2,
+            wrap = true,
+        }),
+        if props.fillCell and props.equipped then Vide.show(props.equipped, function()
+            return Text("caption", {
+                name = "Equipped",
+                text = "Equipped",
+                color = color.feedback.success,
+                layoutOrder = 3,
+            })
+        end) else Text("label", {
             name = "Price",
             layoutOrder = 3,
             text = function()
-                return state() == "owned" and (props.ownedLabel or "Owned") or Vide.read(props.price)
+                return state() == "owned" and "Owned" or Vide.read(props.price)
             end,
             color = function()
                 return state() == "owned" and color.feedback.success or color.feedback.warning

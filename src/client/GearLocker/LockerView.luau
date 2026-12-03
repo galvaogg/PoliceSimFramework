@@ -1,10 +1,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
 local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockerCatalog"))
-local Shop = require(script.Parent.Parent.UI.Screens.Shop)
+local LockerScreen = require(script.Parent.Parent.UI.Screens.GearLocker)
 local GearPreview = require(script.Parent.GearPreview)
 
-return function(playerGui, character, mannequin, equip, close)
+return function(playerGui, character, equip, close)
     local equipped = {}
     for _, tab in catalog.tabs do
         local slot = tab.items[1].slot
@@ -12,10 +12,10 @@ return function(playerGui, character, mannequin, equip, close)
     end
     local status = Vide.source("")
 
-    local unmount = Shop(playerGui, {
+    local unmount = LockerScreen(playerGui, {
         tabs = catalog.tabs,
-        preview = function(item)
-            return GearPreview(item, mannequin)
+        preview = function(item, isThumbnail)
+            return GearPreview(item, character, isThumbnail)
         end,
         equipped = function(item)
             return equipped[item.slot]() == item.id

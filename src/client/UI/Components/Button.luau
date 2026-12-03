@@ -23,6 +23,8 @@ export type Props = {
     textSize: number?,
     maxWidth: (number | () -> number)?,
     modal: boolean?,
+    align: Enum.TextXAlignment?,
+    horizontalInset: number?,
 }
 
 local color = Theme.color
@@ -39,7 +41,7 @@ return function(props: Props)
 
     local space = Theme.space
     local function horizontalPadding()
-        return UDim.new(0, isGhost() and space.sm or space.xl + 4)
+        return UDim.new(0, props.horizontalInset or (isGhost() and space.sm or space.xl + 4))
     end
     local hover = Vide.source(false)
     local pressed = Vide.source(false)
@@ -100,6 +102,7 @@ return function(props: Props)
         Text = props.text,
         FontFace = style.font,
         TextSize = props.textSize or style.size,
+        TextXAlignment = props.align,
         TextWrapped = function()
             return not isGhost()
         end,

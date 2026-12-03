@@ -77,7 +77,6 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemId)
             disposeLocker, onEquipped = mountLocker(
                 playerGui,
                 character,
-                payload.focus and payload.focus.Parent,
                 function(id)
                     event:FireServer("equip", payload.id, payload.revision, id)
                 end,

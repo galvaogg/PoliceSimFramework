@@ -1,6 +1,7 @@
 --!strict
--- Gear shop screen, shared by the design preview and the station locker.
+-- Gear shop screen (design preview with placeholder data). Mount with Shop(playerGui).
 -- Layout from Figma "02 Gear shop" at 1920 x 1080, fitted to the viewport by AutoScale.
+-- The preview box is a placeholder; a ViewportFrame belongs in `Preview` when the shop is wired.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
@@ -14,7 +15,6 @@ local Panel = require(script.Parent.Parent.Components.Panel)
 local Progress = require(script.Parent.Parent.Components.Progress)
 local Text = require(script.Parent.Parent.Components.Text)
 local Textures = require(script.Parent.Parent.Components.Textures)
-local UISounds = require(script.Parent.Parent.UISounds)
 local create = Vide.create
 
 local color = Theme.color
@@ -47,85 +47,38 @@ local function statRow(order: number, label: string, value: () -> number)
     })
 end
 
-type Item = {
-    name: string,
-    id: string?,
-    slot: string?,
-    price: string?,
-    owned: boolean?,
-    desc: string?,
-    protection: number?,
-    mobility: number?,
-}
-
-type Locker = {
-    tabs: { { name: string, items: { Item } } },
-    preview: (() -> Item) -> Instance,
-    equipped: (Item) -> boolean,
-    equip: (Item) -> (),
-    status: () -> string,
-    close: () -> (),
-}
-
-return function(parent: Instance, locker: Locker?)
+return function(parent: Instance)
     return mountScreen(function()
-        local tabs: { { name: string, items: { Item } } } = if locker then locker.tabs else {
-            { name = "Uniforms", items = ITEMS },
-            { name = "Equipment", items = {} },
-            { name = "Accessories", items = {} },
-        }
-        local activeTab = Vide.source(1)
-        local item = Vide.source(tabs[1].items[1])
-        local function equipped(entry: Item): boolean
-            return if locker then locker.equipped(entry) else entry.owned == true
+        local selected = Vide.source(1)
+        local function item()
+            return ITEMS[selected()]
         end
 
         local cards = {}
-        local tabButtons = {}
-        for tabIndex, tab in tabs do
-            table.insert(tabButtons, Button({
-                text = tab.name,
-                layoutOrder = tabIndex,
-                variant = function()
-                    return activeTab() == tabIndex and "primary" or "secondary"
-                end,
-                activated = if locker then function()
-                    UISounds.play("activate")
-                    activeTab(tabIndex)
-                    item(tab.items[1])
-                end else nil,
-            }))
-            for index, entry in tab.items do
-                table.insert(cards, ItemCard({
+        for index, entry in ITEMS do
+            table.insert(
+                cards,
+                ItemCard({
                     name = entry.name,
-                    price = if locker then function()
-                        return if equipped(entry) then "Equipped" else ""
-                    end else entry.price,
-                    ownedLabel = if locker then "Equipped" else nil,
-                    visible = function()
-                        return activeTab() == tabIndex
-                    end,
+                    price = entry.price,
                     layoutOrder = index,
                     state = function()
-                        if item() == entry then
+                        if selected() == index then
                             return "selected"
                         end
-                        return equipped(entry) and "owned" or "default"
+                        return entry.owned and "owned" or "default"
                     end,
                     activated = function()
-                        UISounds.play("activate")
-                        item(entry)
+                        selected(index)
                     end,
-                    preview = if locker then locker.preview(function()
-                        return entry
-                    end) else Text("caption", {
+                    preview = Text("caption", {
                         text = "3D preview",
                         color = color.text.muted,
                         align = Enum.TextXAlignment.Center,
                         size = UDim2.fromScale(1, 1),
                     }),
-                }))
-            end
+                })
+            )
         end
 
         local shopBody = {
@@ -136,10 +89,11 @@ return function(parent: Instance, locker: Locker?)
                 BackgroundTransparency = 1,
                 create("UIListLayout")({
                     FillDirection = Enum.FillDirection.Horizontal,
-                    SortOrder = Enum.SortOrder.LayoutOrder,
                     Padding = UDim.new(0, space.md),
                 }),
-                tabButtons,
+                Button({ text = "Uniforms", variant = "primary" }),
+                Button({ text = "Equipment" }),
+                Button({ text = "Accessories" }),
             }),
             create("Frame")({
                 Name = "Grid",
@@ -159,7 +113,7 @@ return function(parent: Instance, locker: Locker?)
 
         local detailBody = {
             create("Frame")({
-                Name = "Preview",
+                Name = "ViewportPlaceholder",
                 LayoutOrder = 1,
                 Size = UDim2.new(1, 0, 0, 340),
                 BackgroundColor3 = color.surface.raised,
@@ -167,14 +121,14 @@ return function(parent: Instance, locker: Locker?)
                 ClipsDescendants = true,
                 create("UIStroke")({ Thickness = 1, Color = color.border.muted, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
                 Textures.backdrop({ halftone = 0.35, halftoneHeight = UDim.new(0, 110), speedlines = 0.12 }),
-                if locker then locker.preview(item) else Text("caption", {
+                Text("caption", {
                     text = "ViewportFrame: 3D preview of the selected item",
                     color = color.text.muted,
                     align = Enum.TextXAlignment.Center,
                     size = UDim2.fromScale(1, 1),
                 }),
             }),
-            not locker and create("Frame")({
+            create("Frame")({
                 Name = "Tags",
                 LayoutOrder = 2,
                 Size = UDim2.new(1, 0, 0, 28),
@@ -183,64 +137,41 @@ return function(parent: Instance, locker: Locker?)
                 Chip({ text = "Equipment", tone = "neutral" }),
                 Chip({ text = "Required on duty", tone = "alert" }),
             }),
-            not locker and Text("body", {
+            Text("body", {
                 text = function()
-                    return item().desc or ""
+                    return item().desc
                 end,
                 color = color.text.secondary,
                 wrap = true,
                 layoutOrder = 3,
             }),
-            not locker and statRow(4, "Protection", function()
-                return item().protection or 0
+            statRow(4, "Protection", function()
+                return item().protection
             end),
-            not locker and statRow(5, "Mobility", function()
-                return item().mobility or 0
+            statRow(5, "Mobility", function()
+                return item().mobility
             end),
             create("Frame")({
                 Name = "Actions",
                 LayoutOrder = 6,
                 Size = UDim2.new(1, 0, 0, 52),
                 BackgroundTransparency = 1,
-                create("UIListLayout")({
-                    FillDirection = Enum.FillDirection.Horizontal,
-                    SortOrder = Enum.SortOrder.LayoutOrder,
-                    Padding = UDim.new(0, space.md),
-                }),
+                create("UIListLayout")({ FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, space.md) }),
                 Button({
-                    name = if locker then "Equip" else nil,
                     text = function()
-                        if locker then
-                            return equipped(item()) and "Equipped" or "Equip"
-                        end
-                        return equipped(item()) and "Owned" or `Buy · {item().price}`
+                        return item().owned and "Owned" or `Buy · {item().price}`
                     end,
                     variant = "primary",
                     disabled = function()
-                        return equipped(item())
+                        return item().owned
                     end,
-                    activated = if locker then function()
-                        UISounds.play("activate")
-                        locker.equip(item())
-                    end else nil,
                 }),
-                Button({
-                    name = "Close",
-                    text = "Close",
-                    layoutOrder = 2,
-                    modal = locker ~= nil,
-                    activated = locker and locker.close,
-                }),
+                Button({ text = "Close" }),
             }),
-            locker and Vide.show(function()
-                return locker.status() ~= ""
-            end, function()
-                return Text("body", { text = locker.status, layoutOrder = 7, wrap = true })
-            end),
         }
 
         return create("ScreenGui")({
-            Name = if locker then "GearLockerGui" else "GearShopGui",
+            Name = "GearShopGui",
             IgnoreGuiInset = true,
             DisplayOrder = 20,
             create("Frame")({
@@ -262,9 +193,9 @@ return function(parent: Instance, locker: Locker?)
                         Size = UDim2.fromOffset(896, 0),
                         BackgroundTransparency = 1,
                         Panel({
-                            title = if locker then "Gear locker" else "Gear shop",
+                            title = "Gear shop",
                             width = 896,
-                            headerRight = if locker then nil else Chip({ text = "Cash $2,400" }),
+                            headerRight = Chip({ text = "Cash $2,400" }),
                         }, shopBody),
                     }),
                     create("Frame")({
@@ -274,9 +205,7 @@ return function(parent: Instance, locker: Locker?)
                         BackgroundTransparency = 1,
                         Panel({
                             title = function()
-                                return if locker and activeTab() >= 3
-                                    then tabs[activeTab()].name .. " · " .. item().name
-                                    else item().name
+                                return item().name
                             end,
                             width = 640,
                         }, detailBody),

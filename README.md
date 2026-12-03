@@ -44,7 +44,7 @@ To add a conversation, define its speaker, starting node, and choices in `src/se
 
 ## Gear locker
 
-The locker uses the shop layout and previews assets from `ReplicatedStorage.Equipment`. `src/shared/LockerCatalog.luau` maps the standard uniform and belt and the four variants for each patch slot. Selecting an item changes the preview. **Equip** applies that slot to the current character through Carter's dialogue session. Gear is cosmetic and resets when the character respawns.
+The locker uses the Siren shop design system and assets from `ReplicatedStorage.Equipment`. Categories on the left filter the catalog. Selecting an item updates the preview on a still copy of the player's avatar, framed by outfit, waist, or shoulder. `src/shared/LockerCatalog.luau` maps the standard uniform and belt and the four variants for each patch slot. **Equip** applies that slot to the current character through Carter's dialogue session. Gear is cosmetic and resets when the character respawns.
 
 ## Asset uploads
 

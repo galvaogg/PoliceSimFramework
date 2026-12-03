@@ -34,6 +34,29 @@ for _, tab in LockerCatalog.tabs do
     end
 end
 
+local gearBodyParts = {
+    belt = { "Torso", "LowerTorso" },
+    Rpatch = { "Right Arm", "RightUpperArm" },
+    Lpatch = { "Left Arm", "LeftUpperArm" },
+}
+
+function LockerCatalog.placeGear(character, item, model, anchor)
+    local names = gearBodyParts[item.slot]
+    local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
+    if not limb or not limb:IsA("BasePart") then
+        return nil
+    end
+    local offset = CFrame.identity
+    if item.slot ~= "belt" then
+        local right = item.slot == "Rpatch"
+        local normal = right and 1 or -1
+        offset = CFrame.new(normal * (limb.Size.X - 1) / 2 + (right and 0.026 or 0), (limb.Size.Y - 2) / 2, 0)
+    end
+    model.PrimaryPart = anchor
+    model:PivotTo(limb.CFrame * offset)
+    return limb
+end
+
 function LockerCatalog.getAsset(item, name, className)
     local equipment = ReplicatedStorage:FindFirstChild("Equipment")
     local folder = equipment and equipment:FindFirstChild(item.folder)
