@@ -23,7 +23,7 @@ How the Siren UI was designed and built, what is verified, and how to add more s
 2. Get the user's approval from a screenshot.
 3. Port to Roblox with Vide using only `Theme` tokens and the components. Add any missing token to `Theme.luau` and to Figma together.
 4. Verify in Play (below). Screenshots of the Studio viewport are small (about 790 px high), so text looks smaller than on a 1080p screen.
-5. Commit the completed UI changes on the task branch, push it, verify the push, and open a pull request targeting `main`. Wait for approval before merging, then delete the task branch locally and remotely.
+5. For small UI adjustments, commit and push directly to `main`, then verify the push. For substantial changes, follow the task branch and pull request workflow in [AGENTS.md](../AGENTS.md).
 
 ## Adding a screen
 

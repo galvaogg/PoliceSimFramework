@@ -23,5 +23,6 @@
 
 ## Git workflow
 
-- Work on a task branch. After validating the change, commit the task's files, push the branch, verify the push, and open a pull request targeting `main`.
-- Wait for the user's explicit approval before merging into `main`. After merging, remove the task branch locally and remotely. Remove abandoned task branches once the user confirms their unmerged work can be discarded.
+- For small, focused changes, validate the work, commit directly on `main`, push, and verify the push.
+- For substantial changes, use a task branch. After validation, commit, push, verify the push, and open a pull request targeting `main`. Wait for the user's approval before merging.
+- Remove merged task branches locally and remotely. Remove abandoned task branches once the user confirms their unmerged work can be discarded.
