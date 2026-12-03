@@ -35,6 +35,8 @@ Keep scale-sized decoration in the outer shell. `Panel`, `ObjectiveCard` and the
 
 `src/client/Dialogue/DialogueView.luau` now renders the Siren wide bar. Its signature, typewriter, sounds and the `choose` / `cancel` contract are unchanged. Replies wrap onto extra rows, so any number of choices works; one reply becomes the primary button. The previous view (blue panel) was replaced; it was never committed, so a backup copy was kept outside the repository.
 
+The dialogue uses larger Oswald styles for the speaker (38), line (34), replies (30), and exit action (28). Reply and exit buttons are limited to the width of the choice area. The dialogue camera hides the local avatar while framing the NPC and restores its previous visibility when the shot ends.
+
 ## Textures
 
 `Theme.textures` holds the Image asset IDs of the white originals, tinted at runtime with `ImageColor3`. Empty IDs skip a layer, so the UI also works without them.

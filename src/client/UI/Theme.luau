@@ -57,8 +57,7 @@ Theme.fonts = fonts
 
 export type TextStyle = { font: Font, size: number }
 
--- Sizes are for a 1080p screen. Responsive scales the whole interface from that reference,
--- so text stays proportional on every device. Body is 24 so it reads comfortably in gameplay.
+-- Responsive scales these sizes from a 1080p reference.
 Theme.text = {
     display = { font = fonts.bold, size = 56 },
     title = { font = fonts.bold, size = 38 },
@@ -67,6 +66,10 @@ Theme.text = {
     body = { font = fonts.regular, size = 24 },
     label = { font = fonts.medium, size = 20 },
     caption = { font = fonts.regular, size = 18 },
+    dialogueSpeaker = { font = fonts.bold, size = 38 },
+    dialogueBody = { font = fonts.regular, size = 34 },
+    dialogueChoice = { font = fonts.bold, size = 30 },
+    dialogueCancel = { font = fonts.bold, size = 28 },
 } :: { [string]: TextStyle }
 
 -- Spring periods in seconds (critically damped, no overshoot). Smaller is snappier.
