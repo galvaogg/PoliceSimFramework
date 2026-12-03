@@ -1,10 +1,17 @@
 {
   "name": "PoliceSimFramework",
+  "servePort": 7777,
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
+      "Packages": {
+        "$path": { "optional": "Packages" }
+      },
       "Shared": {
         "$path": "src/shared"
+      },
+      "DialogueEvent": {
+        "$className": "RemoteEvent"
       }
     },
     "ServerScriptService": {

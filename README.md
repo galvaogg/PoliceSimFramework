@@ -15,15 +15,32 @@ Build one police station flow, one gear shop, and two distinct, repeatable incid
 
 ## Art and interface direction
 
+- Build the shop, dialogue, and mission UI with Vide.
 - Use a blue simulator-style UI with clear buttons, legible text, and a consistent look across the shop, dialogue, and mission prompts.
 - Use recognizable U.S. police department references for uniforms, equipment, and station props. Source assets that fit the setting and can be used in the prototype.
 - Plan the UI in Figma with Claude before implementing it in Roblox Studio.
 
 ## Development setup
 
-- `rokit install` installs the pinned versions of Rojo and Wally.
-- `wally install` installs the dependencies declared in `wally.toml`.
-- `default.project.json` maps `src/client`, `src/server`, and `src/shared` to Roblox Studio.
+Run these commands from the repository root:
+
+```powershell
+rokit install
+wally install
+rojo serve
+```
+
+Connect the Roblox Studio Rojo plugin to `localhost` on port `7777`. Install the plugin with `rojo plugin install` if it is missing.
+
+The project maps `src/client`, `src/server`, and `src/shared` to Roblox Studio. Wally installs Vide for the UI and Trove for cleaning up incidents. Both modules appear under `ReplicatedStorage.Packages` after `wally install`. If you reinstall dependencies during development, stop Rojo first and start it again after Wally finishes.
+
+See [repository rules](AGENTS.md) for script placement, networking, and Studio-owned objects.
+
+## Dialogue
+
+Jonas starts a conversation through `Head.DialogueAnchor.DialoguePrompt`. In Play mode, activate the prompt and choose a reply, or press X to leave. Click the line to reveal the rest of the text immediately.
+
+To add a conversation, define its speaker, starting node, and choices in `src/server/Dialogue/DialogueCatalog.luau`. In Studio, add a `ProximityPrompt` to the NPC's part or attachment, tag it `DialoguePrompt`, and set its `DialogueId` string attribute to the catalog key. The NPC model needs a `Head` part for camera framing.
 
 ## Asset uploads
 

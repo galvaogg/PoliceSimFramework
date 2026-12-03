@@ -3,6 +3,16 @@
 registry = "test"
 
 [[package]]
+name = "centau/vide"
+version = "0.4.1"
+dependencies = []
+
+[[package]]
 name = "galvaogg/police-sim-framework"
 version = "0.1.0"
+dependencies = [["Trove", "sleitnick/trove@1.8.0"], ["Vide", "centau/vide@0.4.1"]]
+
+[[package]]
+name = "sleitnick/trove"
+version = "1.8.0"
 dependencies = []

@@ -1,0 +1,188 @@
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local catalog = require(script.Parent.DialogueCatalog)
+local event = ReplicatedStorage:WaitForChild("DialogueEvent")
+
+local PROMPT_TAG = "DialoguePrompt"
+local SESSION_TIMEOUT = 90
+local CHECK_INTERVAL = 0.25
+local CHOICE_INTERVAL = 0.18
+local sessions = {}
+local nextSessionId = 0
+
+for dialogueId, dialogue in catalog do
+    assert(dialogue.nodes[dialogue.start], `Missing start node for dialogue {dialogueId}`)
+    for nodeId, node in dialogue.nodes do
+        assert(type(node.text) == "string" and node.text ~= "", `Missing text in {dialogueId}/{nodeId}`)
+        for _, choice in node.choices or {} do
+            assert(dialogue.nodes[choice.nextNode], `Missing target {choice.nextNode} in {dialogueId}/{nodeId}`)
+        end
+    end
+end
+
+local function canInteract(player, prompt, tolerance)
+    if
+        player.Parent ~= Players
+        or not prompt:IsDescendantOf(workspace)
+        or not prompt.Enabled
+        or not CollectionService:HasTag(prompt, PROMPT_TAG)
+    then
+        return false
+    end
+
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = humanoid and humanoid.RootPart
+    if not root or humanoid.Health <= 0 then
+        return false
+    end
+
+    local anchor = prompt.Parent
+    local position
+    if anchor:IsA("Attachment") then
+        position = anchor.WorldPosition
+    elseif anchor:IsA("BasePart") then
+        position = anchor.Position
+    else
+        return false
+    end
+
+    return (root.Position - position).Magnitude <= prompt.MaxActivationDistance + tolerance, position
+end
+
+local function close(player, reason)
+    local session = sessions[player]
+    sessions[player] = nil
+    event:FireClient(player, "close", session.id, reason)
+end
+
+local function showNode(player, session, nodeId)
+    local node = session.dialogue.nodes[nodeId]
+    session.node = node
+    session.revision += 1
+    session.deadline = os.clock() + SESSION_TIMEOUT
+
+    local labels = {}
+    for index, choice in node.choices or {} do
+        labels[index] = choice.label
+    end
+
+    event:FireClient(player, "node", {
+        id = session.id,
+        revision = session.revision,
+        speaker = session.dialogue.speaker,
+        text = node.text,
+        choices = labels,
+        focus = session.focus,
+    })
+end
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+    if sessions[player] then
+        return
+    end
+    local inRange, position = canInteract(player, prompt, 0)
+    if not inRange then
+        return
+    end
+
+    local dialogueId = prompt:GetAttribute("DialogueId")
+    local dialogue = type(dialogueId) == "string" and catalog[dialogueId]
+    local npc = prompt:FindFirstAncestorOfClass("Model")
+    local focus = npc and npc:FindFirstChild("Head")
+    if not dialogue or not focus or not focus:IsA("BasePart") then
+        return
+    end
+    if prompt.RequiresLineOfSight then
+        local character = player.Character
+        local head = character:FindFirstChild("Head")
+        local origin = head and head:IsA("BasePart") and head.Position or character:GetPivot().Position
+        local params = RaycastParams.new()
+        params.FilterDescendantsInstances = { character, npc }
+        params.RespectCanCollide = true
+        if workspace:Raycast(origin, position - origin, params) then
+            return
+        end
+    end
+
+    nextSessionId += 1
+    local session = {
+        id = nextSessionId,
+        revision = 0,
+        character = player.Character,
+        prompt = prompt,
+        focus = focus,
+        dialogue = dialogue,
+        nextChoiceAt = 0,
+    }
+    sessions[player] = session
+    showNode(player, session, dialogue.start)
+end)
+
+event.OnServerEvent:Connect(function(player, action, id, revision, index)
+    local session = sessions[player]
+    if not session or id ~= session.id then
+        return
+    end
+    if action == "cancel" then
+        close(player, "cancelled")
+        return
+    end
+
+    local now = os.clock()
+    local choices = session.node.choices
+    if
+        action ~= "choose"
+        or revision ~= session.revision
+        or now < session.nextChoiceAt
+        or not choices
+        or type(index) ~= "number"
+        or index < 1
+        or index > #choices
+        or index % 1 ~= 0
+    then
+        return
+    end
+
+    if player.Character ~= session.character or not canInteract(player, session.prompt, 3) then
+        close(player, "unavailable")
+        return
+    end
+    if now >= session.deadline then
+        close(player, "timeout")
+        return
+    end
+
+    session.nextChoiceAt = now + CHOICE_INTERVAL
+    showNode(player, session, choices[index].nextNode)
+end)
+
+local elapsed = 0
+RunService.Heartbeat:Connect(function(deltaTime)
+    elapsed += deltaTime
+    if elapsed < CHECK_INTERVAL then
+        return
+    end
+    elapsed = 0
+
+    local now = os.clock()
+    for player, session in sessions do
+        if now >= session.deadline then
+            close(player, "timeout")
+        elseif
+            player.Character ~= session.character
+            or not session.focus:IsDescendantOf(workspace)
+            or not canInteract(player, session.prompt, 3)
+        then
+            close(player, "unavailable")
+        end
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    sessions[player] = nil
+end)
