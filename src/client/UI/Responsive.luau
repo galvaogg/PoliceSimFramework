@@ -14,12 +14,12 @@ local MAX_SCALE = 2
 
 local Responsive = {}
 
-function Responsive.container(children: { any }, name: string?)
+function Responsive.container(children: { any }, name: string?, minScale: number?)
     local camera = workspace.CurrentCamera
     local scale = Vide.source(1)
 
     local function update()
-        scale(math.clamp(camera.ViewportSize.Y / REFERENCE_HEIGHT, MIN_SCALE, MAX_SCALE))
+        scale(math.clamp(camera.ViewportSize.Y / REFERENCE_HEIGHT, minScale or MIN_SCALE, MAX_SCALE))
     end
     update()
     Vide.cleanup(camera:GetPropertyChangedSignal("ViewportSize"):Connect(update))
