@@ -63,6 +63,14 @@ return function(parent, locker)
         end
         initialOutfit[item().slot] = item()
         local outfit = Vide.source(initialOutfit)
+        local function outfitEquipped()
+            for _, entry in outfit() do
+                if not locker.equipped(entry) then
+                    return false
+                end
+            end
+            return true
+        end
         local function tryOn(entry)
             local current = outfit()
             if current[entry.slot] ~= entry then
@@ -230,24 +238,22 @@ return function(parent, locker)
             text = function()
                 return item().name
             end,
-            size = UDim2.new(1, -126, 1, 0),
+            size = UDim2.new(1, -158, 1, 0),
             wrap = true,
         })
         local equip = Button({
             name = "Equip",
             text = function()
-                return locker.equipped(item()) and "Equipped" or "Equip"
+                return outfitEquipped() and "Equipped" or "Equip outfit"
             end,
             variant = "primary",
             siren = "action",
-            size = UDim2.fromOffset(112, 56),
+            size = UDim2.fromOffset(144, 56),
             horizontalInset = space.md,
-            disabled = function()
-                return locker.equipped(item())
-            end,
+            disabled = outfitEquipped,
             activated = function()
                 UISounds.play("activate")
-                locker.equip(item())
+                locker.equip(outfit())
             end,
         })
         equip.AnchorPoint = Vector2.new(1, 0.5)

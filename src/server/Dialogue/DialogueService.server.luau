@@ -163,15 +163,25 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
             close(player, "unavailable")
             return
         end
-        local item = type(index) == "string" and lockerCatalog.byId[index]
-        if not item then
+        if type(index) ~= "table" or #index == 0 or #index > #lockerCatalog.tabs then
             return
+        end
+        local seen = {}
+        local pending = {}
+        for key, itemId in index do
+            local item = type(itemId) == "string" and lockerCatalog.byId[itemId]
+            if type(key) ~= "number" or key % 1 ~= 0 or key < 1 or key > #index or not item or seen[item.slot] then
+                return
+            end
+            seen[item.slot] = true
+            if session.character:GetAttribute("Locker_" .. item.slot) ~= item.id then
+                table.insert(pending, item)
+            end
         end
         session.nextChoiceAt = now + CHOICE_INTERVAL
         session.deadline = now + SESSION_TIMEOUT
-        local applied = session.character:GetAttribute("Locker_" .. item.slot) == item.id
-            or equip(session.character, item)
-        event:FireClient(player, "equipped", session.id, applied, item.id)
+        local applied = equip(session.character, pending)
+        event:FireClient(player, "equipped", session.id, applied, applied and index or nil)
         return
     end
     local choices = session.node.choices
