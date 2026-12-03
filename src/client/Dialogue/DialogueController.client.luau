@@ -5,6 +5,8 @@ local UserInputService = game:GetService("UserInputService")
 local DialogueCamera = require(script.Parent.DialogueCamera)
 local mountPrompts = require(script.Parent.DialoguePromptView)
 local mountView = require(script.Parent.DialogueView)
+local mountGuide = require(script.Parent.Parent.GearLocker.LockerGuide)
+local mountLocker = require(script.Parent.Parent.GearLocker.LockerView)
 local UISounds = require(script.Parent.Parent.UI.UISounds)
 local packages = ReplicatedStorage:WaitForChild("Packages")
 local Vide = require(packages:WaitForChild("Vide"))
@@ -14,11 +16,31 @@ local event = ReplicatedStorage:WaitForChild("DialogueEvent")
 local player = Players.LocalPlayer
 local trove = Trove.new()
 local state = Vide.source(nil)
+local lockerOpen = Vide.source(false)
+local current
+local disposeGuide
+local disposeLocker
+local onEquipped
+
+local function clearGuide()
+    if disposeGuide then
+        disposeGuide()
+        disposeGuide = nil
+    end
+end
+
+local function closeLocker()
+    if disposeLocker then
+        disposeLocker()
+        disposeLocker = nil
+        onEquipped = nil
+        lockerOpen(false)
+    end
+end
 
 local function cancel()
-    local node = state()
-    if node then
-        event:FireServer("cancel", node.id)
+    if current then
+        event:FireServer("cancel", current.id)
     end
 end
 
@@ -32,25 +54,54 @@ end
 
 local playerGui = player:WaitForChild("PlayerGui")
 trove:Add(mountView(playerGui, state, choose, cancel))
-trove:Add(mountPrompts(playerGui, state))
-trove:Connect(event.OnClientEvent, function(action, payload, reason)
-    local current = state()
+trove:Add(mountPrompts(playerGui, function()
+    return if lockerOpen() then true else state()
+end))
+trove:Connect(event.OnClientEvent, function(action, payload, result, itemId)
     if action == "node" then
         if not current or current.id ~= payload.id then
             DialogueCamera.focus(payload.focus)
             UISounds.play("open")
         end
-        state(payload)
+        current = payload
+        local character = player.Character
+        if payload.waypoint and character then
+            clearGuide()
+            disposeGuide = mountGuide(playerGui, character, payload.waypoint, clearGuide)
+        end
+        if payload.opensLocker and character then
+            clearGuide()
+            lockerOpen(true)
+            state(nil)
+            DialogueCamera.release(true)
+            disposeLocker, onEquipped = mountLocker(
+                playerGui,
+                character,
+                function(id)
+                    event:FireServer("equip", payload.id, payload.revision, id)
+                end,
+                cancel
+            )
+        else
+            state(payload)
+        end
     elseif action == "close" and current and current.id == payload then
+        current = nil
         state(nil)
+        closeLocker()
         UISounds.play("close")
-        DialogueCamera.release(reason == "unavailable")
+        DialogueCamera.release(result == "unavailable")
+    elseif action == "equipped" and current and current.id == payload and onEquipped then
+        onEquipped(result, itemId)
     end
 end)
 
 trove:Connect(player.CharacterRemoving, function()
     cancel()
+    current = nil
     state(nil)
+    closeLocker()
+    clearGuide()
     DialogueCamera.release(true)
 end)
 
@@ -59,13 +110,15 @@ trove:Connect(workspace:GetPropertyChangedSignal("CurrentCamera"), function()
 end)
 
 trove:Connect(UserInputService.InputBegan, function(input, processed)
-    if not processed and (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.ButtonB) then
+    if (not processed or lockerOpen()) and (input.KeyCode == Enum.KeyCode.X or input.KeyCode == Enum.KeyCode.ButtonB) then
         cancel()
     end
 end)
 
 script.Destroying:Connect(function()
     cancel()
+    closeLocker()
+    clearGuide()
     DialogueCamera.release(true)
     trove:Destroy()
 end)
