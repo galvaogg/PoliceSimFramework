@@ -73,6 +73,7 @@ return function(playerGui, state, choose, cancel)
         -- scale-sized decoration (stripe, textures) would otherwise inflate an auto-sized frame.
         local contentHeight = Vide.source(160)
         local panelHeight = Motion.spring(contentHeight, Theme.motion.base)
+        local choicesWidth = Vide.source(960)
 
         local function choiceCount()
             local node = lastNode()
@@ -107,7 +108,7 @@ return function(playerGui, state, choose, cancel)
                         Color = color.border.default,
                         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
                     }),
-                    Textures.backdrop({ halftone = 0.24, speedlines = 0.10, glow = true }),
+                    Textures.backdrop({ halftone = 0.14, speedlines = 0.06, glow = true }),
                     create("Frame")({
                         Name = "Stripe",
                         Size = UDim2.new(0, 12, 1, 0),
@@ -147,7 +148,7 @@ return function(playerGui, state, choose, cancel)
                             SortOrder = Enum.SortOrder.LayoutOrder,
                             Padding = UDim.new(0, space.sm),
                         }),
-                        Text("heading", {
+                        Text("dialogueSpeaker", {
                             name = "Speaker",
                             layoutOrder = 1,
                             wrap = true,
@@ -167,9 +168,9 @@ return function(playerGui, state, choose, cancel)
                             AutomaticSize = Enum.AutomaticSize.Y,
                             BackgroundTransparency = 1,
                             AutoButtonColor = false,
-                            TextColor3 = color.text.secondary,
-                            FontFace = Theme.text.body.font,
-                            TextSize = Theme.text.body.size,
+                            TextColor3 = color.text.primary,
+                            FontFace = Theme.text.dialogueBody.font,
+                            TextSize = Theme.text.dialogueBody.size,
                             TextWrapped = true,
                             TextXAlignment = Enum.TextXAlignment.Left,
                             MaxVisibleGraphemes = visibleGraphemes,
@@ -187,6 +188,11 @@ return function(playerGui, state, choose, cancel)
                             Size = UDim2.new(1, 0, 0, 0),
                             AutomaticSize = Enum.AutomaticSize.Y,
                             BackgroundTransparency = 1,
+                            Responsive.measure(function(size: Vector2)
+                                if size.X > 0 then
+                                    choicesWidth(size.X)
+                                end
+                            end),
                             create("UIListLayout")({
                                 FillDirection = Enum.FillDirection.Horizontal,
                                 Wraps = true,
@@ -202,6 +208,8 @@ return function(playerGui, state, choose, cancel)
                                     name = "DialogueButton",
                                     text = label,
                                     layoutOrder = index,
+                                    textSize = Theme.text.dialogueChoice.size,
+                                    maxWidth = choicesWidth,
                                     variant = function()
                                         return choiceCount() == 1 and "primary" or "secondary"
                                     end,
@@ -216,7 +224,8 @@ return function(playerGui, state, choose, cancel)
                                 name = "DialogueCancel",
                                 variant = "ghost",
                                 layoutOrder = 100,
-                                textSize = Theme.text.label.size,
+                                textSize = Theme.text.dialogueCancel.size,
+                                maxWidth = choicesWidth,
                                 text = function()
                                     return choiceCount() == 0 and "End" or "Leave conversation"
                                 end,

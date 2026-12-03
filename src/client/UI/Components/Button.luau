@@ -1,7 +1,7 @@
 --!strict
 -- Button: primary (red), secondary (outlined) or ghost (text only).
 -- props: text, variant, disabled (bool | () -> bool), activated, size (fixed UDim2),
---        layoutOrder, name, textSize
+--        layoutOrder, name, textSize, maxWidth (number | () -> number)
 -- Colors ease smoothly on hover and press. Plays the "focus" UI cue on hover. The caller
 -- plays "activate" (the dialogue controller already does), so a click is never doubled.
 
@@ -21,6 +21,7 @@ export type Props = {
     layoutOrder: number?,
     name: string?,
     textSize: number?,
+    maxWidth: (number | () -> number)?,
 }
 
 local color = Theme.color
@@ -120,6 +121,11 @@ return function(props: Props)
                 props.activated()
             end
         end,
+        props.maxWidth and create("UISizeConstraint")({
+            MaxSize = function()
+                return Vector2.new(Vide.read(props.maxWidth), math.huge)
+            end,
+        }),
         create("UIPadding")({
             PaddingTop = UDim.new(0, space.md),
             PaddingBottom = UDim.new(0, space.md),
