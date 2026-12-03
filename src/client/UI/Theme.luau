@@ -60,6 +60,7 @@ export type TextStyle = { font: Font, size: number }
 -- Responsive scales these sizes from a 1080p reference.
 Theme.text = {
     display = { font = fonts.bold, size = 56 },
+    hudValue = { font = fonts.bold, size = 44 },
     title = { font = fonts.bold, size = 38 },
     heading = { font = fonts.bold, size = 30 },
     button = { font = fonts.bold, size = 24 },

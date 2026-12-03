@@ -25,6 +25,8 @@ All interface copy is English. Text sizes are defined for 1080p (body 24, button
 | `Panel(props, body)` | Titled container with textured backdrop |
 | `ItemCard(props)` | Shop item, `default` / `selected` / `owned` |
 | `ObjectiveCard(props)` | Mission objective for the HUD |
+| `ProfileCard(props)` | Always-on HUD card: avatar, name, rank chip, rank progress |
+| `CashPlate(props)` | Always-on HUD balance with eased amount and +/- delta (create inside a Vide root) |
 | `Textures.backdrop(opts)` | Halftone (red left, blue right), speed lines, edge glow |
 
 `AutoScale(refW, refH)` fits a fixed-size layout (1920 x 1080 from Figma) to the viewport.
@@ -50,6 +52,16 @@ The dialogue uses larger Oswald styles for the speaker (38), line (34), replies 
 
 Uploads were created as Decals, which also creates an Image asset. `ImageLabel` needs the Image ID (read it with `InsertService:LoadAsset(decalId)` and `Decal.Texture`). Uploading through the Studio MCP needs the `assets` directory approved under Assistant Settings -> MCP Permissions -> Open Cloud upload directories.
 
+## Player HUD (always on screen)
+
+`Screens/PlayerHud` is mounted at join by `src/client/PlayerHud/PlayerHudController.client.luau`: profile and rank at the top left, cash at the top right (48 px margins, `DisplayOrder` 4, `ResetOnSpawn` false). It reads the Player attributes `Cash` and `Xp` (numbers, server-owned) through `PlayerHudData`, after the server sets `StatsLoaded`; the rank comes from `src/shared/RankCatalog.luau` (`standing(xp)`). `MissionHud` no longer draws cash and sits below the profile card.
+
+## Player stats (server)
+
+`src/server/PlayerStats`: `PlayerStatsStore` (DataStore `PlayerStats_v1`, key `Player_<userId>`, retries), `PlayerStats` (in-memory profile and API) and `PlayerStatsService.server.luau` (load on join, autosave every 60 s, save on leave and shutdown). Other server systems call `PlayerStats.addCash`, `trySpend` (charges only when the balance covers it) and `addXp` (returns whether the player ranked up). Clients never send amounts. A failed load kicks the player in a live server so a zeroed profile never overwrites saved data; Studio falls back to an unsaved session. Limit: no session lock yet, so two servers holding the same player could overwrite each other.
+
+In Studio, chat `/cash 500`, `/spend 200` or `/xp 800` to test the HUD.
+
 ## Previewing screens
 
-Screens in `src/client/UI/Screens` (`Shop`, `MissionHud`, `IncidentResult`) use placeholder data. In Play mode, set `ReplicatedStorage:SetAttribute("UIPreview", "shop")` (or `"hud"`, `"result"`) from the client command bar; set it to `nil` to remove the screen. Nothing sets this attribute in gameplay.
+Screens in `src/client/UI/Screens` (`Shop`, `MissionHud`, `IncidentResult`) use placeholder data. In Play mode, set `ReplicatedStorage:SetAttribute("UIPreview", "shop")` (or `"hud"`, `"playerhud"`, `"result"`) from the client command bar; set it to `nil` to remove the screen. Nothing sets this attribute in gameplay.

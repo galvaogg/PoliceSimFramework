@@ -1,6 +1,7 @@
 --!strict
 -- Mission HUD (design preview with placeholder data). Mount with MissionHud(playerGui).
--- Anchored to screen edges: objective card, direction arrow, cash, duty status, interaction hint.
+-- Anchored to screen edges: objective card, direction arrow, duty status, interaction hint.
+-- Cash and profile live in Screens/PlayerHud, which is always on screen.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
@@ -22,7 +23,8 @@ return function(parent: Instance)
             DisplayOrder = 5,
             create("Frame")({
                 Name = "Objective",
-                Position = UDim2.fromOffset(48, 48),
+                -- Below the always-on profile card (Screens/PlayerHud).
+                Position = UDim2.fromOffset(48, 176),
                 Size = UDim2.fromOffset(400, 0),
                 AutomaticSize = Enum.AutomaticSize.Y,
                 BackgroundTransparency = 1,
@@ -32,15 +34,6 @@ return function(parent: Instance)
                     distance = "320 m",
                     progress = 0.4,
                 }),
-            }),
-            create("Frame")({
-                Name = "Cash",
-                AnchorPoint = Vector2.new(1, 0),
-                Position = UDim2.new(1, -48, 0, 48),
-                Size = UDim2.fromOffset(0, 0),
-                AutomaticSize = Enum.AutomaticSize.XY,
-                BackgroundTransparency = 1,
-                Chip({ text = "Cash $2,400" }),
             }),
             create("Frame")({
                 Name = "DirectionArrow",
