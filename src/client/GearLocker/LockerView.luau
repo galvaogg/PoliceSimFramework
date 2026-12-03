@@ -10,7 +10,15 @@ return function(playerGui, character, equip, close)
         local slot = tab.items[1].slot
         equipped[slot] = Vide.source(character:GetAttribute("Locker_" .. slot))
     end
-    local status = Vide.source("")
+    local status = Vide.source(nil)
+    local dismissal
+    local function clearStatus()
+        if dismissal then
+            task.cancel(dismissal)
+            dismissal = nil
+        end
+        status(nil)
+    end
 
     local unmount = LockerScreen(playerGui, {
         tabs = catalog.tabs,
@@ -21,7 +29,7 @@ return function(playerGui, character, equip, close)
             return equipped[item.slot]() == item.id
         end,
         equip = function(item)
-            status("")
+            clearStatus()
             equip(item.id)
         end,
         status = status,
@@ -29,14 +37,22 @@ return function(playerGui, character, equip, close)
     })
 
     local function onEquipped(applied, itemId)
+        clearStatus()
         if applied then
             local item = catalog.byId[itemId]
             equipped[item.slot](itemId)
-            status("")
+            status({ text = item.name .. " equipped", success = true })
         else
-            status("Could not equip this item. Try again.")
+            status({ text = "Could not equip this item. Try again.", success = false })
         end
+        dismissal = task.delay(2.8, function()
+            dismissal = nil
+            status(nil)
+        end)
     end
 
-    return unmount, onEquipped
+    return function()
+        clearStatus()
+        unmount()
+    end, onEquipped
 end

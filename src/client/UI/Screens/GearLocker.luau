@@ -7,12 +7,15 @@ local ItemCard = require(ui.Components.ItemCard)
 local Text = require(ui.Components.Text)
 local Textures = require(ui.Components.Textures)
 local Responsive = require(ui.Responsive)
+local Motion = require(ui.Motion)
 local mountScreen = require(ui.MountScreen)
 local Theme = require(ui.Theme)
 local UISounds = require(ui.UISounds)
 local create = Vide.create
 local color = Theme.color
 local space = Theme.space
+local CATALOG_HEADER = 54
+local SCROLLBAR = 4
 
 local function padding(amount)
     local inset = UDim.new(0, amount)
@@ -27,14 +30,15 @@ end
 local function panelStroke()
     return create("UIStroke")({
         Thickness = Theme.stroke,
-        Color = color.border.default,
-        Transparency = 0.65,
+        Color = color.border.muted,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
     })
 end
 
 return function(parent, locker)
     return mountScreen(function()
+        local entrance = Motion.spring(0, Theme.motion.slow, space.lg)
+        local backdropOpacity = Motion.spring(0.24, Theme.motion.slow, 0.7)
         local screenSize = Vide.source(Vector2.new(1600, 980))
         local topInset = Vide.source(GuiService.TopbarInset.Max.Y)
         Vide.cleanup(GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
@@ -71,24 +75,34 @@ return function(parent, locker)
         local layout = Vide.derive(function()
             local viewport = screenSize()
             local compact = viewport.X < 1050
-            local margin = compact and space.md or space.xxl
             local gap = compact and space.md or space.xl
             local scale = workspace.CurrentCamera.ViewportSize.Y / math.max(viewport.Y, 1)
-            local headerY = math.max(space.xl, math.ceil(topInset() / math.max(scale, 0.01)) + space.sm)
+            local safeTop = math.max(space.xl, math.ceil(topInset() / math.max(scale, 0.01)) + space.sm)
+            local width = if compact then viewport.X - 2 * space.md else math.min(viewport.X * 0.88, 1760)
+            local margin = (viewport.X - width) * 0.5
+            local availableHeight = viewport.Y - safeTop - 64 - gap - space.lg
+            local height = if compact then availableHeight else math.min(availableHeight * 0.9, 840)
+            local headerY = safeTop + (availableHeight - height) * 0.5
             local top = headerY + 64 + gap
-            local width = viewport.X - 2 * margin
-            local height = viewport.Y - top - margin
-            local railWidth = if compact then math.clamp(width * 0.27, 128, 190) else math.clamp(width * 0.16, 188, 262)
+            local railWidth = if compact then math.clamp(width * 0.27, 128, 190) else math.clamp(width * 0.14, 182, 232)
             local workWidth = width - railWidth - gap
-            local galleryWidth = compact and workWidth or math.floor((workWidth - gap) * 0.44)
+            local galleryWidth = compact and workWidth or math.floor((workWidth - gap) * 0.4)
             local previewHeight = compact and math.floor((height - gap) * 0.51) or height
             local galleryHeight = compact and (height - previewHeight - gap) or height
             local inset = compact and space.sm or space.lg
+            local gridWidth = galleryWidth - 2 * (inset + space.xs) - SCROLLBAR
+            local gridHeight = galleryHeight - CATALOG_HEADER - inset - 2 * space.xs - space.md
+            local columns = if gridWidth >= 224 + space.md then 2 else 1
+            local cellWidth = (gridWidth - (columns - 1) * space.md) / columns
+            local cell = math.max(1, math.floor(math.min(cellWidth, math.max(gridHeight / 2, 144), 268)))
             return {
                 margin = margin,
                 headerY = headerY,
                 top = top,
                 height = height,
+                width = width,
+                cell = cell,
+                columns = columns,
                 railWidth = railWidth,
                 galleryX = railWidth + gap,
                 galleryY = compact and previewHeight + gap or 0,
@@ -111,6 +125,7 @@ return function(parent, locker)
                     name = "Category" .. index,
                     text = tab.name,
                     size = UDim2.new(1, 0, 0, 64),
+                    siren = "rail",
                     align = Enum.TextXAlignment.Left,
                     horizontalInset = space.md,
                     layoutOrder = index,
@@ -153,25 +168,24 @@ return function(parent, locker)
                     })
                 )
             end
-            local single = #tab.items == 1
             table.insert(
                 galleries,
                 create("ScrollingFrame")({
                     Name = "Gallery" .. index,
                     Position = function()
                         local l = layout()
-                        return UDim2.fromOffset(l.inset, 54)
+                        return UDim2.fromOffset(l.inset, CATALOG_HEADER)
                     end,
                     Size = function()
                         local l = layout()
-                        return UDim2.new(1, -2 * l.inset, 1, -(54 + l.inset))
+                        return UDim2.new(1, -2 * l.inset, 1, -(CATALOG_HEADER + l.inset))
                     end,
                     BackgroundTransparency = 1,
                     BorderSizePixel = 0,
                     CanvasSize = UDim2.fromOffset(0, 0),
                     AutomaticCanvasSize = Enum.AutomaticSize.Y,
                     ScrollingDirection = Enum.ScrollingDirection.Y,
-                    ScrollBarThickness = 4,
+                    ScrollBarThickness = SCROLLBAR,
                     ScrollBarImageColor3 = color.text.secondary,
                     VerticalScrollBarInset = Enum.ScrollBarInset.Always,
                     Visible = function()
@@ -180,14 +194,13 @@ return function(parent, locker)
                     padding(space.xs),
                     create("UIGridLayout")({
                         SortOrder = Enum.SortOrder.LayoutOrder,
-                        FillDirectionMaxCells = single and 1 or 2,
+                        FillDirectionMaxCells = function()
+                            return layout().columns
+                        end,
                         CellPadding = UDim2.fromOffset(space.md, space.md),
                         CellSize = function()
-                            local height = layout().galleryHeight
-                            local cardHeight = if single
-                                then math.clamp(height - 86, 150, 420)
-                                else math.clamp((height - 96) / 2, 152, 340)
-                            return UDim2.new(single and 1 or 0.5, single and 0 or -space.md / 2, 0, cardHeight)
+                            local side = layout().cell
+                            return UDim2.fromOffset(side, side)
                         end,
                     }),
                     cards,
@@ -196,8 +209,8 @@ return function(parent, locker)
         end
 
         local title = Text("display", { text = "Gear locker", size = UDim2.fromScale(1, 1) })
-        title.Position = UDim2.fromOffset(space.xl, 0)
-        title.Size = UDim2.new(1, -156, 1, 0)
+        title.Position = UDim2.fromOffset(space.xxl, 0)
+        title.Size = UDim2.new(1, -166, 1, 0)
         Vide.effect(function()
             title.TextSize = if layout().compact then Theme.text.title.size else Theme.text.display.size
         end)
@@ -205,11 +218,13 @@ return function(parent, locker)
             name = "Close",
             text = "Close",
             size = UDim2.fromOffset(112, 52),
+            siren = "action",
+            horizontalInset = space.md,
             modal = true,
             activated = locker.close,
         })
         close.AnchorPoint = Vector2.new(1, 0.5)
-        close.Position = UDim2.fromScale(1, 0.5)
+        close.Position = UDim2.new(1, -space.sm, 0.5, 0)
 
         local selectedName = Text("heading", {
             text = function()
@@ -224,7 +239,9 @@ return function(parent, locker)
                 return locker.equipped(item()) and "Equipped" or "Equip"
             end,
             variant = "primary",
+            siren = "action",
             size = UDim2.fromOffset(112, 56),
+            horizontalInset = space.md,
             disabled = function()
                 return locker.equipped(item())
             end,
@@ -244,6 +261,7 @@ return function(parent, locker)
                 Name = "Backdrop",
                 Size = UDim2.fromScale(1, 1),
                 BackgroundColor3 = color.surface.dialog,
+                BackgroundTransparency = backdropOpacity,
                 BorderSizePixel = 0,
                 create("ImageLabel")({
                     Name = "Halftone",
@@ -251,7 +269,7 @@ return function(parent, locker)
                     BackgroundTransparency = 1,
                     Image = Theme.textures.halftone,
                     ScaleType = Enum.ScaleType.Crop,
-                    ImageTransparency = 0.57,
+                    ImageTransparency = 0.68,
                     create("UIGradient")({
                         Rotation = 10,
                         Color = ColorSequence.new({
@@ -272,19 +290,34 @@ return function(parent, locker)
                 Responsive.measure(screenSize),
                 create("Frame")({
                     Name = "Header",
-                    BackgroundTransparency = 1,
+                    BackgroundColor3 = color.text.primary,
+                    BackgroundTransparency = 0.1,
+                    BorderSizePixel = 0,
                     Position = function()
-                        return UDim2.fromOffset(layout().margin, layout().headerY)
+                        return UDim2.fromOffset(layout().margin, layout().headerY + entrance() * 0.7)
                     end,
                     Size = function()
-                        return UDim2.new(1, -2 * layout().margin, 0, 64)
+                        return UDim2.fromOffset(layout().width, 64)
                     end,
+                    create("UIGradient")({
+                        Color = ColorSequence.new(
+                            color.surface.dialog,
+                            color.surface.panel:Lerp(color.accent.secondary, 0.16)
+                        ),
+                    }),
                     create("Frame")({
                         AnchorPoint = Vector2.new(0, 0.5),
-                        Position = UDim2.fromScale(0, 0.5),
+                        Position = UDim2.new(0, space.sm, 0.5, 0),
                         Size = UDim2.fromOffset(6, 40),
                         BorderSizePixel = 0,
                         BackgroundColor3 = color.accent.primary,
+                    }),
+                    create("Frame")({
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        Position = UDim2.new(0, space.md + space.sm, 0.5, 0),
+                        Size = UDim2.fromOffset(3, 28),
+                        BorderSizePixel = 0,
+                        BackgroundColor3 = color.accent.secondary,
                     }),
                     title,
                     close,
@@ -294,11 +327,11 @@ return function(parent, locker)
                     BackgroundTransparency = 1,
                     Position = function()
                         local l = layout()
-                        return UDim2.fromOffset(l.margin, l.top)
+                        return UDim2.fromOffset(l.margin, l.top + entrance())
                     end,
                     Size = function()
                         local l = layout()
-                        return UDim2.new(1, -2 * l.margin, 0, l.height)
+                        return UDim2.fromOffset(l.width, l.height)
                     end,
                     create("Frame")({
                         Name = "Categories",
@@ -330,9 +363,10 @@ return function(parent, locker)
                         BackgroundColor3 = color.surface.dialog,
                         BackgroundTransparency = 0.12,
                         panelStroke(),
+                        Textures.backdrop({ halftone = 0.09, speedlines = 0.04 }),
                         create("Frame")({
                             BackgroundTransparency = 1,
-                            Size = UDim2.new(1, 0, 0, 54),
+                            Size = UDim2.new(1, 0, 0, CATALOG_HEADER),
                             padding(space.md),
                             Text("heading", {
                                 name = "CategoryTitle",
@@ -374,22 +408,60 @@ return function(parent, locker)
                                 ImageTransparency = 0.77,
                                 ScaleType = Enum.ScaleType.Fit,
                             }),
-                            Textures.backdrop({ halftone = 0, speedlines = 0.1 }),
+                            create("ImageLabel")({
+                                Name = "SpeedAccent",
+                                AnchorPoint = Vector2.new(1, 1),
+                                Position = UDim2.fromScale(1, 1),
+                                Size = UDim2.fromScale(0.64, 0.92),
+                                BackgroundTransparency = 1,
+                                Image = Theme.textures.slash,
+                                ImageColor3 = color.accent.secondary,
+                                ImageTransparency = 0.92,
+                                ScaleType = Enum.ScaleType.Fit,
+                            }),
+                            Textures.backdrop({ halftone = 0.27, speedlines = 0.13 }),
                             locker.preview(item, false, outfit),
                             Vide.show(function()
-                                return locker.status() ~= ""
+                                return locker.status() ~= nil
                             end, function()
-                                local notice = Text("body", {
-                                    text = locker.status,
-                                    color = color.feedback.warning,
+                                local notice = Text("label", {
+                                    name = "EquipNotice",
+                                    text = function()
+                                        local status = locker.status()
+                                        return status and status.text or ""
+                                    end,
+                                    color = function()
+                                        local status = locker.status()
+                                        return if status and status.success
+                                            then color.feedback.success
+                                            else color.feedback.warning
+                                    end,
                                     align = Enum.TextXAlignment.Center,
-                                    size = UDim2.new(1, -24, 0, 48),
+                                    wrap = true,
+                                    size = UDim2.new(1, -24, 0, 42),
                                 })
-                                notice.Position = UDim2.new(0, 12, 1, -56)
+                                notice.Position = UDim2.new(0, 12, 1, -54)
+                                notice.BackgroundColor3 = color.surface.dialog
+                                notice.BackgroundTransparency = 0.08
                                 notice.ZIndex = 3
                                 Vide.cleanup(notice)
                                 return notice
                             end),
+                        }),
+                        create("Frame")({
+                            Name = "SirenEdge",
+                            Size = UDim2.new(1, 0, 0, 3),
+                            BackgroundColor3 = color.text.primary,
+                            BorderSizePixel = 0,
+                            ZIndex = 4,
+                            create("UIGradient")({
+                                Color = ColorSequence.new(color.accent.primary, color.accent.secondary),
+                                Transparency = NumberSequence.new({
+                                    NumberSequenceKeypoint.new(0, 0),
+                                    NumberSequenceKeypoint.new(0.5, 0.9),
+                                    NumberSequenceKeypoint.new(1, 0),
+                                }),
+                            }),
                         }),
                         create("Frame")({
                             Name = "Actions",
