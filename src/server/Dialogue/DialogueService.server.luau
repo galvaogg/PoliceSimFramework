@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local catalog = require(script.Parent.DialogueCatalog)
+local lockerCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockerCatalog"))
+local equip = require(script.Parent.Parent.GearLocker.Equip)
 local event = ReplicatedStorage:WaitForChild("DialogueEvent")
 
 local PROMPT_TAG = "DialoguePrompt"
@@ -20,6 +22,24 @@ for dialogueId, dialogue in catalog do
         assert(type(node.text) == "string" and node.text ~= "", `Missing text in {dialogueId}/{nodeId}`)
         for _, choice in node.choices or {} do
             assert(dialogue.nodes[choice.nextNode], `Missing target {choice.nextNode} in {dialogueId}/{nodeId}`)
+        end
+    end
+end
+
+local function promptPosition(prompt)
+    local anchor = prompt.Parent
+    if anchor and anchor:IsA("Attachment") then
+        return anchor.WorldPosition
+    elseif anchor and anchor:IsA("BasePart") then
+        return anchor.Position
+    end
+end
+
+local function waypointPosition(dialogueId)
+    for _, prompt in CollectionService:GetTagged(PROMPT_TAG) do
+        if prompt:IsA("ProximityPrompt") and prompt.Enabled and prompt:IsDescendantOf(workspace)
+            and prompt:GetAttribute("DialogueId") == dialogueId then
+            return promptPosition(prompt)
         end
     end
 end
@@ -41,13 +61,8 @@ local function canInteract(player, prompt, tolerance)
         return false
     end
 
-    local anchor = prompt.Parent
-    local position
-    if anchor:IsA("Attachment") then
-        position = anchor.WorldPosition
-    elseif anchor:IsA("BasePart") then
-        position = anchor.Position
-    else
+    local position = promptPosition(prompt)
+    if not position then
         return false
     end
 
@@ -65,6 +80,9 @@ local function showNode(player, session, nodeId)
     session.node = node
     session.revision += 1
     session.deadline = os.clock() + SESSION_TIMEOUT
+    if node.opensLocker then
+        session.nextChoiceAt = 0
+    end
 
     local labels = {}
     for index, choice in node.choices or {} do
@@ -78,6 +96,8 @@ local function showNode(player, session, nodeId)
         text = node.text,
         choices = labels,
         focus = session.focus,
+        waypoint = node.waypoint and waypointPosition(node.waypoint),
+        opensLocker = node.opensLocker,
     })
 end
 
@@ -134,6 +154,26 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
     end
 
     local now = os.clock()
+    if action == "equip" then
+        if not session.node.opensLocker or revision ~= session.revision or now < session.nextChoiceAt then
+            return
+        end
+        if now >= session.deadline or player.Character ~= session.character
+            or not canInteract(player, session.prompt, 3) then
+            close(player, "unavailable")
+            return
+        end
+        local item = type(index) == "string" and lockerCatalog.byId[index]
+        if not item then
+            return
+        end
+        session.nextChoiceAt = now + CHOICE_INTERVAL
+        session.deadline = now + SESSION_TIMEOUT
+        local applied = session.character:GetAttribute("Locker_" .. item.slot) == item.id
+            or equip(session.character, item)
+        event:FireClient(player, "equipped", session.id, applied, item.id)
+        return
+    end
     local choices = session.node.choices
     if
         action ~= "choose"

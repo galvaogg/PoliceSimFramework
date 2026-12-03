@@ -22,6 +22,7 @@ export type Props = {
     name: string?,
     textSize: number?,
     maxWidth: (number | () -> number)?,
+    modal: boolean?,
 }
 
 local color = Theme.color
@@ -88,6 +89,7 @@ return function(props: Props)
         Name = props.name or "Button",
         LayoutOrder = props.layoutOrder or 0,
         AutoButtonColor = false,
+        Modal = props.modal,
         BorderSizePixel = 0,
         Size = props.size or UDim2.fromOffset(0, 0),
         AutomaticSize = props.size and Enum.AutomaticSize.None or Enum.AutomaticSize.XY,

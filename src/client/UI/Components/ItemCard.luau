@@ -19,6 +19,8 @@ export type Props = {
     activated: (() -> ())?,
     preview: Instance?,
     layoutOrder: number?,
+    visible: (() -> boolean)?,
+    ownedLabel: string?,
 }
 
 local color = Theme.color
@@ -57,6 +59,7 @@ return function(props: Props)
 
     return create("TextButton")({
         Name = "ItemCard",
+        Visible = props.visible,
         LayoutOrder = props.layoutOrder or 0,
         Text = "",
         AutoButtonColor = false,
@@ -93,7 +96,7 @@ return function(props: Props)
             name = "Price",
             layoutOrder = 3,
             text = function()
-                return state() == "owned" and "Owned" or Vide.read(props.price)
+                return state() == "owned" and (props.ownedLabel or "Owned") or Vide.read(props.price)
             end,
             color = function()
                 return state() == "owned" and color.feedback.success or color.feedback.warning
