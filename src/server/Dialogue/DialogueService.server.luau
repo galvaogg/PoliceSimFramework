@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 
 local catalog = require(script.Parent.DialogueCatalog)
 local duty = require(script.Parent.Parent.Duty.Duty)
+local playerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
 local lockerCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockerCatalog"))
+local requiresDuty = require(ReplicatedStorage.Shared.StationAccess)
 local equip = require(script.Parent.Parent.GearLocker.Equip)
 local event = ReplicatedStorage:WaitForChild("DialogueEvent")
 
@@ -60,6 +62,7 @@ local function canInteract(player, prompt, tolerance)
         or not prompt:IsDescendantOf(workspace)
         or not prompt.Enabled
         or not CollectionService:HasTag(prompt, PROMPT_TAG)
+        or (requiresDuty(prompt:GetAttribute("DialogueId")) and not duty.isOnDuty(player))
     then
         return false
     end
@@ -108,10 +111,12 @@ local function showNode(player, session, nodeId)
         focus = session.focus,
         waypoint = node.waypoint and waypointPosition(node.waypoint),
         waypointLabel = node.waypointLabel,
+        waypointTrail = node.waypointTrail,
         clearWaypoint = nodeId == "ended" or nodeId == "complete",
         opensLocker = node.opensLocker,
         opensArmory = node.opensArmory,
         issuedWeapon = if node.opensArmory then duty.currentWeapon(player, session.character) else nil,
+        ownedWeapons = if node.opensArmory then playerStats.getOwnedWeapons(player) else nil,
     })
 end
 
@@ -154,7 +159,7 @@ ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
         nextChoiceAt = 0,
     }
     sessions[player] = session
-    showNode(player, session, duty.startNode(session.character, dialogueId) or dialogue.start)
+    showNode(player, session, duty.startNode(player, dialogueId) or dialogue.start)
 end)
 
 event.OnServerEvent:Connect(function(player, action, id, revision, index)

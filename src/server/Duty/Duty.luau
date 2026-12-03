@@ -1,9 +1,13 @@
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Teams = game:GetService("Teams")
 local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArmoryCatalog"))
+local playerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
 
 local Duty = {}
 local ISSUED_TAG = "DutyWeapon"
+local shifts = {}
 
 local function findIssued(container)
     for _, item in container:GetChildren() do
@@ -16,52 +20,95 @@ end
 local function issue(player, character, weapon)
     local backpack = player:FindFirstChildOfClass("Backpack")
     if not backpack then
-        return false
+        return false, "Your inventory is unavailable."
     end
     local carried = findIssued(backpack)
     local equipped = findIssued(character)
     local current = carried or equipped
     if current and current.Name == weapon.name then
-        return true
+        return true, weapon.name
     end
     local tools = ServerStorage:FindFirstChild("ACS_Tools")
     local template = tools and tools:FindFirstChild(weapon.name)
     if not template or not template:IsA("Tool") or not template.Archivable then
-        return false
+        return false, "This weapon is unavailable."
     end
     local issuedTool = template:Clone()
     issuedTool.CanBeDropped = false
     issuedTool:AddTag(ISSUED_TAG)
+    if weapon.price > 0 then
+        if not playerStats.isLoaded(player) then
+            issuedTool:Destroy()
+            return false, "Your profile is still loading. Try again."
+        end
+        if not playerStats.tryBuyWeapon(player, weapon.id, weapon.price) then
+            issuedTool:Destroy()
+            return false, "You don't have enough cash for this weapon."
+        end
+    end
     if current then
         current:Destroy()
     end
     issuedTool.Parent = backpack
-    return true
+    return true, weapon.name
 end
 
-function Duty.startNode(character, dialogueId)
-    local status = character:GetAttribute("DutyStatus")
+function Duty.isOnDuty(player)
+    local shift = shifts[player]
+    return shift ~= nil and player.Character == shift.character and player.Team == shift.team
+end
+
+function Duty.startNode(player, dialogueId)
+    local status = player:GetAttribute("DutyStatus")
     if dialogueId == "reed" then
         return status
     elseif dialogueId == "bennett" and status == "active" then
         return "assigned"
+    elseif dialogueId == "jonas" and not Duty.isOnDuty(player) then
+        return "offDuty"
     end
 end
 
 function Duty.startShift(player, character, dispatchAvailable)
-    local status = character:GetAttribute("DutyStatus")
+    local status = player:GetAttribute("DutyStatus")
     if status then
         return status
     end
-    if not dispatchAvailable or not issue(player, character, catalog[1]) then
+    local police = Teams:FindFirstChild("Police")
+    local civilian = Teams:FindFirstChild("Civilian")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not dispatchAvailable or not police or not police:IsA("Team")
+        or not civilian or not civilian:IsA("Team") or not humanoid or humanoid.Health <= 0
+        or not issue(player, character, catalog[1]) then
         return "unavailable"
     end
-    character:SetAttribute("DutyStatus", "active")
+    local function endOnCharacterLoss()
+        Duty.endShift(player, character)
+    end
+    shifts[player] = {
+        character = character,
+        team = police,
+        civilian = civilian,
+        death = humanoid.Died:Connect(endOnCharacterLoss),
+        removing = player.CharacterRemoving:Connect(endOnCharacterLoss),
+    }
+    player.Team = police
+    player.Neutral = false
+    player:SetAttribute("DutyStatus", "active")
     return "active"
 end
 
 function Duty.endShift(player, character)
-    character:SetAttribute("DutyStatus", nil)
+    local shift = shifts[player]
+    if not shift or shift.character ~= character then
+        return "ended"
+    end
+    shifts[player] = nil
+    shift.death:Disconnect()
+    shift.removing:Disconnect()
+    player.Team = shift.civilian
+    player.Neutral = false
+    player:SetAttribute("DutyStatus", nil)
     local backpack = player:FindFirstChildOfClass("Backpack")
     local carried = backpack and findIssued(backpack)
     local equipped = findIssued(character)
@@ -81,22 +128,29 @@ function Duty.currentWeapon(player, character)
 end
 
 function Duty.collectWeapon(player, character, index)
-    if not character:GetAttribute("DutyStatus") then
+    if not Duty.isOnDuty(player) or player.Character ~= character then
         return false, "Start your shift with Sergeant Reed to collect a weapon."
     end
     local weapon = type(index) == "number" and index % 1 == 0 and catalog[index]
-    if not weapon or not issue(player, character, weapon) then
+    if not weapon then
         return false, "This weapon could not be issued."
     end
-    return true, weapon.name
+    return issue(player, character, weapon)
 end
 
-function Duty.completeCheck(_, character)
-    if character:GetAttribute("DutyStatus") ~= "active" then
+function Duty.completeCheck(player, character)
+    if not Duty.isOnDuty(player) or player.Character ~= character or player:GetAttribute("DutyStatus") ~= "active" then
         return "greeting"
     end
-    character:SetAttribute("DutyStatus", "available")
+    player:SetAttribute("DutyStatus", "available")
     return "complete"
 end
+
+Players.PlayerRemoving:Connect(function(player)
+    local shift = shifts[player]
+    if shift then
+        Duty.endShift(player, shift.character)
+    end
+end)
 
 return Duty

@@ -16,7 +16,7 @@ local create = Vide.create
 export type Props = {
     name: any,
     price: any,
-    subtitle: string?,
+    subtitle: (string | () -> string)?,
     state: any?,
     activated: (() -> ())?,
     preview: Instance?,

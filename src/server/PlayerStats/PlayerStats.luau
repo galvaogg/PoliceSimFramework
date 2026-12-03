@@ -8,7 +8,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RankCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RankCatalog"))
 local Store = require(script.Parent.PlayerStatsStore)
 
-type Profile = { cash: number, xp: number, dirty: boolean, canSave: boolean }
+type Profile = {
+    cash: number,
+    xp: number,
+    ownedWeapons: Store.OwnedWeapons,
+    dirty: boolean,
+    canSave: boolean,
+    saving: boolean,
+}
 
 local PlayerStats = {}
 
@@ -34,7 +41,14 @@ end
 
 -- canSave = false keeps the session in memory only (data could not be loaded, Studio without API access).
 function PlayerStats.register(player: Player, data: Store.Data, canSave: boolean)
-    local profile = { cash = data.cash, xp = data.xp, dirty = false, canSave = canSave }
+    local profile = {
+        cash = data.cash,
+        xp = data.xp,
+        ownedWeapons = table.clone(data.ownedWeapons),
+        dirty = false,
+        canSave = canSave,
+        saving = false,
+    }
     profiles[player] = profile
     publish(player, profile)
     player:SetAttribute("StatsLoaded", true)
@@ -52,6 +66,11 @@ end
 function PlayerStats.getXp(player: Player): number
     local profile = profiles[player]
     return if profile then profile.xp else 0
+end
+
+function PlayerStats.getOwnedWeapons(player: Player): Store.OwnedWeapons
+    local profile = profiles[player]
+    return if profile then table.clone(profile.ownedWeapons) else {}
 end
 
 function PlayerStats.getRank(player: Player): RankCatalog.Standing
@@ -83,6 +102,33 @@ function PlayerStats.trySpend(player: Player, amount: number): boolean
     return true
 end
 
+function PlayerStats.tryBuyWeapon(player: Player, weaponId: string, price: number): boolean
+    local profile = profiles[player]
+    if not profile or not Store.validWeaponId(weaponId) then
+        return false
+    end
+    if profile.ownedWeapons[weaponId] then
+        return true
+    end
+    local cost = validAmount(price)
+    if not cost or profile.cash < cost then
+        return false
+    end
+    local ownedCount = 0
+    for _ in profile.ownedWeapons do
+        ownedCount += 1
+    end
+    if ownedCount >= Store.MAX_OWNED_WEAPONS then
+        return false
+    end
+
+    profile.cash -= cost
+    profile.ownedWeapons[weaponId] = true
+    profile.dirty = true
+    publish(player, profile)
+    return true
+end
+
 -- Returns true and whether the award promoted the player to a new rank.
 function PlayerStats.addXp(player: Player, amount: number): (boolean, boolean)
     local profile = profiles[player]
@@ -100,11 +146,19 @@ end
 -- Writes the profile when it changed. Returns false only when a save was needed and failed.
 function PlayerStats.save(player: Player): boolean
     local profile = profiles[player]
-    if not profile or not profile.canSave or not profile.dirty then
+    if not profile or not profile.canSave then
         return true
     end
+    while profile.saving do
+        task.wait()
+    end
+    if not profile.dirty then
+        return true
+    end
+    profile.saving = true
     profile.dirty = false
     local ok = Store.save(player.UserId, profile)
+    profile.saving = false
     if not ok then
         profile.dirty = true
     end

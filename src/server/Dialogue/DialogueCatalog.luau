@@ -7,15 +7,21 @@ local station = {
             { label = "See you around.", nextNode = "goodbye" },
         },
     },
+    offDuty = {
+        text = "Check in for your shift before using police equipment.",
+        choices = { { label = "Where do I start my shift?", nextNode = "duty" } },
+    },
     duty = {
         text = "Check in with Sergeant Reed to start your shift.",
         waypoint = "reed",
         waypointLabel = "Shift supervisor",
-        choices = { { label = "Got it. I have another question.", nextNode = "greeting" } },
+        waypointTrail = true,
+        choices = { { label = "Thanks.", nextNode = "goodbye" } },
     },
     gear = {
         text = "Carter runs the gear locker. Follow the arrow and talk to him to choose your gear.",
         waypoint = "carter",
+        waypointTrail = true,
         choices = { { label = "Thanks. I have another question.", nextNode = "greeting" } },
     },
     goodbye = { text = "See you around. I'll be here if you need me." },

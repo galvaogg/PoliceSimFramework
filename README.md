@@ -4,8 +4,8 @@ A Roblox police simulator prototype built around an endless patrol loop. Players
 
 ## Gameplay loop
 
-1. **Visit the gear locker.** Talk to Carter at the police station to preview and equip the patrol uniform, duty belt, and either shoulder patch. Ask another officer for directions to get an on-screen arrow.
-2. **Go on duty.** Talk to Sergeant Reed to start a shift, receive the standard Glock 22, and get the first call. Morgan runs the armory, where on-duty officers can exchange their issued weapon.
+1. **Go on duty.** Ask Jonas where to start your shift and follow the on-screen arrow and beam to Sergeant Reed. Reed moves the player to Police, issues the standard Glock 22, and assigns the first call. The player HUD shows whether the officer is on duty.
+2. **Gear up.** Talk to Carter to equip the patrol uniform, duty belt, and patches. Morgan runs the weapon shop. Officers can buy unlocks or equip a weapon they already own. Both stations require an active shift.
 3. **Respond to the call.** Follow an on-screen arrow to the assigned NPC at the call location. Talk to the NPC to learn what happened and accept the mission.
 4. **Resolve the incident.** Complete the objective at the location. Once the incident is resolved, the player becomes available for the next call.
 
@@ -50,13 +50,15 @@ The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model.
 
 ## Patrol duty and ACS
 
-The first call is the station entrance check. Start a shift with Reed, follow the waypoint to Bennett, and report the entrance clear. The officer is then available for dispatch. Talking to Reed again can end the shift and return the issued weapon. A new character starts off duty.
+The first call is the station entrance check. Start a shift with Reed, follow the waypoint to Bennett, and report the entrance clear. The officer is then available for dispatch. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
 
 The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the same uniform and rig as Bennett with a different skin tone and face. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
 
 The place also owns `Workspace.ACS_WorkSpace` with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders.
 
-Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The armory issues the Glock 22, CBC Pump, and M4 [EOTech], one at a time, during an active shift. The ACS demo arsenal, dropping, and visible chest holsters are disabled. The ACS client pauses weapon input, camera updates, and the first-person model during station interactions. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
+Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The weapon shop offers the standard Glock 22 and four unlocks (P226, CBC Pump, MP5, and M4 [EOTech]). Prices are defined in `src/shared/ArmoryCatalog.luau`. Purchases use in-game cash, save in the player profile, and allow re-equipping a purchased weapon without another charge. Officers carry one issued weapon at a time.
+
+The ACS demo arsenal, dropping, and visible chest holsters are disabled. The ACS client pauses weapon input, camera updates, and the first-person model during station interactions. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
 
 ## Asset uploads
 

@@ -82,7 +82,14 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
         end
         if payload.waypoint and character then
             clearGuide()
-            disposeGuide = mountGuide(playerGui, character, payload.waypoint, clearGuide, payload.waypointLabel)
+            disposeGuide = mountGuide(
+                playerGui,
+                character,
+                payload.waypoint,
+                clearGuide,
+                payload.waypointLabel,
+                payload.waypointTrail
+            )
         end
         if payload.opensLocker and character then
             clearGuide()
@@ -102,8 +109,9 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
             state(nil)
             disposeArmory, onWeaponCollected = mountArmory(
                 playerGui,
-                character,
+                player,
                 payload.issuedWeapon,
+                payload.ownedWeapons,
                 function(index)
                     event:FireServer("collectWeapon", payload.id, payload.revision, index)
                 end,

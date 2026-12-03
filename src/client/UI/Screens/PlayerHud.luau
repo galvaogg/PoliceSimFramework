@@ -21,6 +21,7 @@ export type Data = {
     name: string,
     userId: number,
     cash: () -> number,
+    onDuty: () -> boolean,
     standing: () -> { rank: { name: string }, next: { name: string }?, xpIntoRank: number, xpForNext: number, progress: number },
 }
 
@@ -71,6 +72,7 @@ return function(parent: Instance, makeData: () -> Data)
                     ProfileCard({
                         name = data.name,
                         avatar = avatar,
+                        onDuty = data.onDuty,
                         rank = function()
                             return data.standing().rank.name
                         end,
