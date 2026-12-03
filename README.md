@@ -58,7 +58,7 @@ The place also owns `Workspace.ACS_WorkSpace` with its `Server`, `Client`, `Brea
 
 Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The weapon shop offers the standard Glock 22 and four unlocks (P226, CBC Pump, MP5, and M4 [EOTech]). Prices are defined in `src/shared/ArmoryCatalog.luau`. Purchases use in-game cash, save in the player profile, and allow re-equipping a purchased weapon without another charge. Officers carry one issued weapon at a time.
 
-The shop shows weapon thumbnails in a vertical catalog. Select an entry, drag over the model to rotate it, and use the mouse wheel or zoom buttons to inspect it. The original PNGs are in `assets/armory/`, and their Roblox image IDs are in `src/client/Armory/Thumbnails.luau`.
+The shop shows weapon thumbnails in a vertical catalog. Select an entry, drag over the model to rotate it, and use the mouse wheel or zoom buttons to inspect it. A fast drag carries momentum into the spring-driven orbit, and grabbing the model again interrupts it. The shop respects the Roblox Reduce Motion setting. The original PNGs are in `assets/armory/`, and their Roblox image IDs are in `src/client/Armory/Thumbnails.luau`.
 
 The ACS demo arsenal, dropping, and visible chest holsters are disabled. The ACS client pauses weapon input, camera updates, and the first-person model during station interactions. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
 

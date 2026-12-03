@@ -1,3 +1,4 @@
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
 local catalog = require(ReplicatedStorage.Shared.ArmoryCatalog)
@@ -5,8 +6,10 @@ local WeaponInspect = require(script.Parent.WeaponInspect)
 local thumbnails = require(script.Parent.Thumbnails)
 local ui = script.Parent.Parent.UI
 local Button = require(ui.Components.Button)
+local Motion = require(ui.Motion)
 local Responsive = require(ui.Responsive)
 local Text = require(ui.Components.Text)
+local Textures = require(ui.Components.Textures)
 local Theme = require(ui.Theme)
 local UISounds = require(ui.UISounds)
 local mountScreen = require(ui.MountScreen)
@@ -18,8 +21,9 @@ local function priceLabel(price)
     return if price == 0 then "Standard issue" else `${price}`
 end
 
-local function weaponRow(weapon, order, selected, issued, owned, activate)
+local function weaponRow(weapon, order, selected, issued, owned, reducedMotion, activate)
     local hovered = Vide.source(false)
+    local pressed = Vide.source(false)
     local function highlighted()
         return selected().id == weapon.id
     end
@@ -33,6 +37,30 @@ local function weaponRow(weapon, order, selected, issued, owned, activate)
         hovered(true)
         UISounds.play("focus")
     end
+    local function unfocus()
+        hovered(false)
+        pressed(false)
+    end
+    local function selectionTarget()
+        return if highlighted() then 1 else 0
+    end
+    local function hoverTarget()
+        return if hovered() then 1 else 0
+    end
+    local selectionSpring = Motion.spring(selectionTarget, Theme.motion.base)
+    local hoverSpring = Motion.spring(hoverTarget, Theme.motion.fast)
+    local function selectedAmount()
+        return if reducedMotion() then selectionTarget() else selectionSpring()
+    end
+    local function hoverAmount()
+        return if reducedMotion() then hoverTarget() else hoverSpring()
+    end
+    local thumbnailScale = Motion.spring(function()
+        if pressed() then
+            return 0.93
+        end
+        return if highlighted() then 1.08 elseif hovered() then 1.04 else 1
+    end, Theme.motion.fast)
     return create("TextButton")({
         Name = "WeaponRow_" .. weapon.id,
         Size = UDim2.new(1, 0, 0, 72),
@@ -40,31 +68,65 @@ local function weaponRow(weapon, order, selected, issued, owned, activate)
         Text = "",
         AutoButtonColor = false,
         BorderSizePixel = 0,
+        ClipsDescendants = true,
         BackgroundColor3 = function()
-            return if highlighted() then color.surface.raised:Lerp(color.accent.secondary, 0.29)
-                elseif hovered() then color.surface.raised else color.surface.dialog
+            local surface = color.surface.dialog:Lerp(color.surface.raised, hoverAmount())
+            local base = surface:Lerp(color.accent.secondary, 0.22 * selectedAmount())
+            return if pressed() then base:Lerp(color.accent.secondary, 0.22) else base
         end,
         BackgroundTransparency = function()
-            return if highlighted() then 0.1 elseif hovered() then 0.26 else 0.42
+            return 0.42 - 0.30 * selectedAmount() - 0.07 * hoverAmount()
         end,
         MouseEnter = focus,
         SelectionGained = focus,
-        MouseLeave = function() hovered(false) end,
-        SelectionLost = function() hovered(false) end,
+        MouseLeave = unfocus,
+        SelectionLost = unfocus,
+        InputBegan = function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonA then
+                pressed(true)
+            end
+        end,
+        InputEnded = function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonA then
+                pressed(false)
+            end
+        end,
         Activated = activate,
         create("ImageLabel")({
+            Name = "SelectionHalftone",
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = Theme.textures.halftone,
+            ScaleType = Enum.ScaleType.Crop,
+            ImageTransparency = function() return 1 - selectedAmount() * 0.46 end,
+            create("UIGradient")({
+                Color = ColorSequence.new(color.accent.primary, color.accent.secondary),
+                Transparency = NumberSequence.new({
+                    NumberSequenceKeypoint.new(0, 0.12),
+                    NumberSequenceKeypoint.new(0.45, 0.76),
+                    NumberSequenceKeypoint.new(1, 0.13),
+                }),
+            }),
+        }),
+        create("ImageLabel")({
             Name = "Thumbnail",
-            Position = UDim2.fromOffset(8, 1),
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset(65, 36),
             Size = UDim2.fromOffset(114, 70),
             BackgroundTransparency = 1,
             ScaleType = Enum.ScaleType.Fit,
             Image = thumbnails[weapon.id],
-            ImageTransparency = function() return if highlighted() then 0 else 0.08 end,
+            ZIndex = 2,
+            ImageTransparency = function() return 0.08 * (1 - selectedAmount()) end,
+            create("UIScale")({ Scale = function() return if reducedMotion() then 1 else thumbnailScale() end }),
         }),
         create("Frame")({
             Position = UDim2.fromOffset(128, 7),
             Size = UDim2.new(1, -138, 1, -14),
             BackgroundTransparency = 1,
+            ZIndex = 2,
             Text("button", {
                 text = weapon.name,
                 size = UDim2.new(1, 0, 0, 28),
@@ -88,6 +150,21 @@ local function weaponRow(weapon, order, selected, issued, owned, activate)
                 }),
             }),
         }),
+        create("Frame")({
+            Name = "SelectionStripe",
+            AnchorPoint = Vector2.new(0, 1),
+            Position = UDim2.fromScale(0, 1),
+            Size = function()
+                return UDim2.new(0.08 * hoverAmount() + 0.92 * selectedAmount(), 0, 0, 3)
+            end,
+            BackgroundColor3 = color.text.primary,
+            BackgroundTransparency = function()
+                return 1 - math.max(selectedAmount(), hoverAmount() * 0.65)
+            end,
+            BorderSizePixel = 0,
+            ZIndex = 3,
+            create("UIGradient")({ Color = ColorSequence.new(color.accent.primary, color.accent.secondary) }),
+        }),
     })
 end
 
@@ -106,6 +183,14 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
         local owned = Vide.source(initialOwned or {})
         local cash = Vide.source(player:GetAttribute("Cash") or 0)
         local feedback = Vide.source("")
+        local reducedMotion = Vide.source(GuiService.ReducedMotionEnabled)
+        Vide.cleanup(GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
+            reducedMotion(GuiService.ReducedMotionEnabled)
+        end))
+        local entranceSpring = Motion.spring(0, Theme.motion.slow, space.xl)
+        local function entrance()
+            return if reducedMotion() then 0 else entranceSpring()
+        end
         local camera = workspace.CurrentCamera
         local compact = Vide.source(false)
         local function updateLayout()
@@ -135,7 +220,7 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
 
         local rows = {}
         for index, weapon in catalog do
-            rows[index] = weaponRow(weapon, index, selected, issued, owned, function()
+            rows[index] = weaponRow(weapon, index, selected, issued, owned, reducedMotion, function()
                 if selected() ~= weapon then
                     UISounds.play("activate")
                     selected(weapon)
@@ -162,6 +247,11 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                         ColorSequenceKeypoint.new(1, color.surface.dialog),
                     }),
                 }),
+                Textures.backdrop({
+                    halftone = 0.20,
+                    halftoneHeight = UDim.new(0.49, 0),
+                    speedlines = 0.13,
+                }),
             }),
             Responsive.container({
                 create("Frame")({
@@ -174,10 +264,25 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                     end,
                     BackgroundTransparency = 1,
                     create("ImageLabel")({
+                        Name = "SirenSlash",
+                        AnchorPoint = Vector2.new(0.5, 0.5),
+                        Position = UDim2.fromScale(0.54, 0.49),
+                        Size = UDim2.fromScale(1.12, 0.92),
+                        Image = Theme.textures.slash,
+                        ImageColor3 = color.text.primary,
+                        ImageTransparency = 0.72,
+                        BackgroundTransparency = 1,
+                        ScaleType = Enum.ScaleType.Fit,
+                        create("UIGradient")({
+                            Rotation = 24,
+                            Color = ColorSequence.new(color.accent.primary, color.accent.secondary),
+                        }),
+                    }),
+                    create("ImageLabel")({
                         Name = "BlueGlow",
                         AnchorPoint = Vector2.new(0.5, 0.5),
-                        Position = UDim2.fromScale(0.50, 0.51),
-                        Size = UDim2.fromScale(0.98, 1.12),
+                        Position = UDim2.fromScale(0.62, 0.46),
+                        Size = UDim2.fromScale(0.78, 1.05),
                         Image = Theme.textures.light,
                         ImageColor3 = color.accent.secondary,
                         ImageTransparency = 0.64,
@@ -186,11 +291,11 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                     create("ImageLabel")({
                         Name = "RedGlow",
                         AnchorPoint = Vector2.new(0.5, 0.5),
-                        Position = UDim2.fromScale(0.24, 0.68),
-                        Size = UDim2.fromScale(0.62, 0.78),
+                        Position = UDim2.fromScale(0.35, 0.60),
+                        Size = UDim2.fromScale(0.68, 0.90),
                         Image = Theme.textures.light,
                         ImageColor3 = color.accent.primary,
-                        ImageTransparency = 0.9,
+                        ImageTransparency = 0.69,
                         BackgroundTransparency = 1,
                     }),
                     create("Frame")({
@@ -259,8 +364,17 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                         TextSize = function() return if compact() then 32 else 48 end,
                         TextXAlignment = Enum.TextXAlignment.Left,
                         TextColor3 = color.text.primary,
-                        Size = UDim2.fromScale(1, 1),
+                        Position = UDim2.fromOffset(14, 0),
+                        Size = UDim2.new(1, -14, 1, 0),
                         BackgroundTransparency = 1,
+                    }),
+                    create("Frame")({
+                        Name = "SirenMarker",
+                        AnchorPoint = Vector2.new(0, 0.5),
+                        Position = UDim2.fromScale(0, 0.5),
+                        Size = UDim2.fromOffset(4, 30),
+                        BackgroundColor3 = color.accent.primary,
+                        BorderSizePixel = 0,
                     }),
                 }),
                 create("Frame")({
@@ -290,7 +404,8 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                     Name = "WeaponCatalog",
                     AnchorPoint = Vector2.new(0, 1),
                     Position = function()
-                        return if compact() then UDim2.new(0, 24, 1, -154) else UDim2.new(0, 52, 1, -48)
+                        return if compact() then UDim2.new(0, 24, 1, -154 + entrance())
+                            else UDim2.new(0, 52 - entrance(), 1, -48)
                     end,
                     Size = function()
                         return if compact() then UDim2.new(1, -48, 0.37, 0) else UDim2.new(0.19, 60, 0, 392)
@@ -314,7 +429,8 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                     Name = "WeaponDetails",
                     AnchorPoint = Vector2.new(1, 1),
                     Position = function()
-                        return if compact() then UDim2.new(1, -24, 1, -43) else UDim2.new(0.93, 0, 1, -43)
+                        return if compact() then UDim2.new(1, -24, 1, -43 + entrance())
+                            else UDim2.new(0.93, entrance(), 1, -43)
                     end,
                     Size = function()
                         return if compact() then UDim2.new(1, -48, 0, 100) else UDim2.new(0.40, 80, 0, 180)
