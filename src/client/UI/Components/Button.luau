@@ -98,7 +98,9 @@ return function(props: Props)
         Text = props.text,
         FontFace = style.font,
         TextSize = props.textSize or style.size,
-        TextWrapped = true,
+        TextWrapped = function()
+            return not isGhost()
+        end,
         TextColor3 = textColor,
         MouseEnter = enter,
         SelectionGained = enter,
