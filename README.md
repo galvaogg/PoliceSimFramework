@@ -1,6 +1,23 @@
 # PoliceSimFramework
 
-A Roblox Studio starter project for a police simulator with recurring calls. The prototype will include a gear shop, an on-duty flow, and two repeatable calls.
+A Roblox police simulator prototype built around an endless patrol loop. Players gear up at the station, go on duty, respond to calls, and become available for another call after each resolution.
+
+## Gameplay loop
+
+1. **Visit the gear shop.** Talk to the equipment vendor at the police station to buy uniforms and gear. Preview the selected item in a Roblox `ViewportFrame` before purchasing.
+2. **Go on duty.** Talk to a second station NPC to start a shift, collect duty equipment, and receive the first call.
+3. **Respond to the call.** Follow an on-screen arrow to the assigned NPC at the call location. Talk to the NPC to learn what happened and accept the mission.
+4. **Resolve the incident.** Complete the objective at the location. Once the incident is resolved, the player becomes available for the next call.
+
+## Prototype scope
+
+Build one police station flow, one gear shop, and two distinct, repeatable incidents. Each incident needs a location, a brief dialogue that explains the situation, and a clear objective. The prototype is ready to demonstrate once a player can complete both incidents and receive another call without restarting the game.
+
+## Art and interface direction
+
+- Use a blue simulator-style UI with clear buttons, legible text, and a consistent look across the shop, dialogue, and mission prompts.
+- Use recognizable U.S. police department references for uniforms, equipment, and station props. Source assets that fit the setting and can be used in the prototype.
+- Plan the UI in Figma with Claude before implementing it in Roblox Studio.
 
 ## Development setup
 
