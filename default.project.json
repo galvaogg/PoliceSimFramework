@@ -12,17 +12,46 @@
       },
       "DialogueEvent": {
         "$className": "RemoteEvent"
+      },
+      "ACS_Engine": {
+        "$path": "vendor/acs/engine.rbxm"
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$ignoreUnknownInstances": true,
+      "ACS_Tools": {
+        "$path": "vendor/acs/tools.rbxm"
       }
     },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
+      },
+      "ACS_Server": {
+        "$path": "vendor/acs/server.rbxm"
       }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        },
+        "ACS_Client": {
+          "$path": "vendor/acs/player.rbxm"
+        }
+      },
+      "StarterCharacterScripts": {
+        "$className": "StarterCharacterScripts",
+        "$ignoreUnknownInstances": true,
+        "ACS_Client": {
+          "$path": "vendor/acs/ACS_Client.rbxm"
+        },
+        "OmniDirectionalTurning": {
+          "$path": "vendor/acs/OmniDirectionalTurning.rbxm"
+        },
+        "ScopeParallax": {
+          "$path": "vendor/acs/ScopeParallax.rbxm"
         }
       }
     }

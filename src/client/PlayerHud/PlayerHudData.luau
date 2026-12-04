@@ -10,6 +10,7 @@ export type Data = {
     name: string,
     userId: number,
     cash: () -> number,
+    onDuty: () -> boolean,
     standing: () -> RankCatalog.Standing,
 }
 
@@ -25,6 +26,7 @@ return function(player: Player, fallback: Fallback?): Data
     local defaults = fallback or {}
     local cash = Vide.source(readNumber(player, "Cash", defaults.cash or 0))
     local xp = Vide.source(readNumber(player, "Xp", defaults.xp or 0))
+    local onDuty = Vide.source(player:GetAttribute("DutyStatus") ~= nil)
 
     Vide.cleanup(player:GetAttributeChangedSignal("Cash"):Connect(function()
         cash(readNumber(player, "Cash", defaults.cash or 0))
@@ -32,11 +34,15 @@ return function(player: Player, fallback: Fallback?): Data
     Vide.cleanup(player:GetAttributeChangedSignal("Xp"):Connect(function()
         xp(readNumber(player, "Xp", defaults.xp or 0))
     end))
+    Vide.cleanup(player:GetAttributeChangedSignal("DutyStatus"):Connect(function()
+        onDuty(player:GetAttribute("DutyStatus") ~= nil)
+    end))
 
     return {
         name = player.DisplayName,
         userId = player.UserId,
         cash = cash,
+        onDuty = onDuty,
         standing = function()
             return RankCatalog.standing(xp())
         end,

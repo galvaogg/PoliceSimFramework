@@ -65,3 +65,7 @@ In Studio, chat `/cash 500`, `/spend 200` or `/xp 800` to test the HUD.
 ## Previewing screens
 
 Screens in `src/client/UI/Screens` (`Shop`, `MissionHud`, `IncidentResult`) use placeholder data. In Play mode, set `ReplicatedStorage:SetAttribute("UIPreview", "shop")` (or `"hud"`, `"playerhud"`, `"result"`) from the client command bar; set it to `nil` to remove the screen. Nothing sets this attribute in gameplay.
+
+## Armory (weapon shop)
+
+`src/client/Armory/ArmoryView.luau` is a full-screen layout without a window frame. The selected weapon is inspected in 3D at the centre over a red/blue Siren band (`WeaponInspect`: drag, inertia, zoom, reset, springs, Reduce Motion). Below it sit the name, ownership or price status and a large Buy / Equip button, then a horizontal carousel centred at the bottom: the selected card is larger, neighbours shrink, and the arrow buttons or Left/Right keys step through it. The top inset is read from `GuiService:GetGuiInset()` (minimum 58 px) so the Roblox topbar never covers the title. Purchases stay server-validated; the view only requests them.

@@ -16,6 +16,7 @@ export type Props = {
     name: any,
     avatar: any,
     rank: any,
+    onDuty: () -> boolean,
     xpText: any,
     progress: any,
     layoutOrder: number?,
@@ -86,7 +87,7 @@ return function(props: Props)
             create("TextLabel")({
                 Name = "Name",
                 LayoutOrder = 1,
-                Size = UDim2.new(1, 0, 0, 34),
+                Size = UDim2.new(1, -98, 0, 34),
                 BackgroundTransparency = 1,
                 Text = props.name,
                 FontFace = Theme.text.heading.font,
@@ -118,6 +119,19 @@ return function(props: Props)
                 }),
             }),
             Progress({ value = props.progress, height = 6, layoutOrder = 3 }),
+        }),
+        Vide.apply(Chip({
+            text = function()
+                return if props.onDuty() then "ON DUTY" else "OFF DUTY"
+            end,
+            tone = function()
+                return if props.onDuty() then "success" else "neutral"
+            end,
+            name = "DutyStatus",
+        }))({
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -space.lg, 0, space.md),
+            ZIndex = 3,
         }),
     })
 end

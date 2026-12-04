@@ -10,6 +10,7 @@ local Vide = require(packages:WaitForChild("Vide"))
 local create = Vide.create
 local Theme = require(script.Parent.Parent.UI.Theme)
 local Text = require(script.Parent.Parent.UI.Components.Text)
+local requiresDuty = require(ReplicatedStorage.Shared.StationAccess)
 
 local PROMPT_TAG = "DialoguePrompt"
 local REST_ANGLE = 45
@@ -108,6 +109,11 @@ end
 return function(playerGui, dialogueState)
     local trove = Trove.new()
     local active = {}
+    local player = Players.LocalPlayer
+    local onDuty = Vide.source(player:GetAttribute("DutyStatus") ~= nil)
+    trove:Connect(player:GetAttributeChangedSignal("DutyStatus"), function()
+        onDuty(player:GetAttribute("DutyStatus") ~= nil)
+    end)
 
     trove:Connect(ProximityPromptService.PromptShown, function(prompt, inputType)
         if prompt.Style ~= Enum.ProximityPromptStyle.Custom or not prompt:HasTag(PROMPT_TAG) then
@@ -168,7 +174,7 @@ return function(playerGui, dialogueState)
                 Active = true,
                 LightInfluence = 0,
                 Enabled = function()
-                    return dialogueState() == nil
+                    return dialogueState() == nil and (not requiresDuty(prompt:GetAttribute("DialogueId")) or onDuty())
                 end,
                 target,
             })
