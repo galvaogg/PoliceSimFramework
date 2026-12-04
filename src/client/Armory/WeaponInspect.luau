@@ -25,7 +25,7 @@ return function(selectedWeapon)
     local subject = Vide.source(nil)
     local aspect = Vide.source(1)
     local angle = Vide.source(REST_ANGLE)
-    local animatedAngle, steer = Vide.spring(angle, 0.34, 0.91)
+    local animatedAngle, steer = Vide.spring(angle, 0.42, 0.78)
     local zoom = Vide.source(1)
     local animatedZoom = Vide.spring(zoom, 0.31, 1)
     local reveal = Vide.spring(function() return 1 end, 0.55, 0.91)
@@ -57,6 +57,21 @@ return function(selectedWeapon)
         steer({ position = shown, velocity = Vector2.zero })
         angle(Vector2.new(shown.X + math.atan2(math.sin(delta), math.cos(delta)), REST_ANGLE.Y))
         zoom(1)
+    end
+
+    -- The weapon is held by springs: letting go carries it back to the rest pose.
+    local homeToken = 0
+    local function returnHome(releaseVelocity: Vector2?)
+        homeToken += 1
+        local shown = if dragging() or reducedMotion() then angle() else boundAngle(animatedAngle())
+        local delta = REST_ANGLE.X - shown.X
+        local target = Vector2.new(shown.X + math.atan2(math.sin(delta), math.cos(delta)), REST_ANGLE.Y)
+        if reducedMotion() then
+            angle(target)
+            return
+        end
+        steer({ position = shown, velocity = releaseVelocity or Vector2.zero })
+        angle(target)
     end
 
     local function adjustZoom(amount)
@@ -152,6 +167,7 @@ return function(selectedWeapon)
                 if not drag and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
                     local shown = if reducedMotion() then angle() else boundAngle(animatedAngle())
                     angle(shown)
+                    homeToken += 1
                     steer({ position = shown, velocity = Vector2.zero })
                     drag = input
                     lastPoint = input.Position
@@ -195,17 +211,13 @@ return function(selectedWeapon)
         if input == drag then
             local shown = angle()
             local age = os.clock() - lastSample
+            local throw = Vector2.zero
             if not reducedMotion() and age < RELEASE_WINDOW then
-                local releaseVelocity = velocity * (1 - age / RELEASE_WINDOW)
-                local projected = boundAngle(shown + releaseVelocity * 0.16)
-                if projected.Y == shown.Y then
-                    releaseVelocity = Vector2.new(releaseVelocity.X, 0)
-                end
-                angle(projected)
-                steer({ position = shown, velocity = releaseVelocity })
-            else
-                steer({ position = shown, velocity = Vector2.zero })
+                throw = velocity * (1 - age / RELEASE_WINDOW)
             end
+            clearDrag()
+            angle(shown)
+            returnHome(throw)
             clearDrag()
         end
     end))
@@ -213,5 +225,16 @@ return function(selectedWeapon)
         clearDrag()
     end))
 
-    return viewport, reset, adjustZoom, applyDelta
+    local function nudge(delta: Vector3)
+        applyDelta(Vector2.new(delta.X, delta.Y))
+        homeToken += 1
+        local token = homeToken
+        task.delay(0.55, function()
+            if token == homeToken and not drag then
+                returnHome()
+            end
+        end)
+    end
+
+    return viewport, reset, adjustZoom, nudge
 end
