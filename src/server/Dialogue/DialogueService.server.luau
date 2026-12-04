@@ -12,6 +12,7 @@ local lockerCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 local requiresDuty = require(ReplicatedStorage.Shared.StationAccess)
 local equip = require(script.Parent.Parent.GearLocker.Equip)
 local event = ReplicatedStorage:WaitForChild("DialogueEvent")
+local radio = ReplicatedStorage:WaitForChild("DispatchEvent")
 
 local PROMPT_TAG = "DialoguePrompt"
 local SESSION_TIMEOUT = 90
@@ -19,36 +20,6 @@ local CHECK_INTERVAL = 0.25
 local CHOICE_INTERVAL = 0.18
 local sessions = {}
 local nextSessionId = 0
-
-local nodeActions = {
-    startShift = duty.startShift,
-    endShift = duty.endShift,
-    acceptCheck = function(player, character, available)
-        return if available and duty.acceptMission(player, character, "entrance-check") then "assigned" else "unavailable"
-    end,
-    acceptHideout = function(player, character)
-        return if duty.acceptMission(player, character, "hideout-clear") then "assignedHideout" else "hideoutUnavailable"
-    end,
-    completeCheck = duty.completeCheck,
-}
-
-local requiredWaypoints = {
-    startShift = "dispatch",
-    acceptCheck = "bennett",
-}
-
-for dialogueId, dialogue in catalog do
-    assert(dialogue.nodes[dialogue.start], `Missing start node for dialogue {dialogueId}`)
-    for nodeId, node in dialogue.nodes do
-        assert(type(node.text) == "string" and node.text ~= "", `Missing text in {dialogueId}/{nodeId}`)
-        for _, choice in node.choices or {} do
-            assert(
-                if choice.action then nodeActions[choice.action] else dialogue.nodes[choice.nextNode],
-                `Invalid choice in {dialogueId}/{nodeId}`
-            )
-        end
-    end
-end
 
 local function promptPosition(prompt)
     local anchor = prompt.Parent
@@ -64,6 +35,38 @@ local function waypointPosition(dialogueId)
         if prompt:IsA("ProximityPrompt") and prompt.Enabled and prompt:IsDescendantOf(workspace)
             and prompt:GetAttribute("DialogueId") == dialogueId then
             return promptPosition(prompt)
+        end
+    end
+end
+
+local function nodeWaypoint(node)
+    return if node.missionWaypoint then missions.getWaypoint(node.missionWaypoint)
+        else node.waypoint and waypointPosition(node.waypoint)
+end
+
+local function sendRoute(player, node)
+    event:FireClient(player, "route", {
+        waypoint = nodeWaypoint(node),
+        waypointLabel = node.waypointLabel,
+        waypointTrail = node.waypointTrail,
+    })
+end
+
+local nodeActions = {
+    startShift = duty.startShift,
+    endShift = duty.endShift,
+    completeCheck = duty.completeCheck,
+}
+
+for dialogueId, dialogue in catalog do
+    assert(dialogue.nodes[dialogue.start], `Missing start node for dialogue {dialogueId}`)
+    for nodeId, node in dialogue.nodes do
+        assert(type(node.text) == "string" and node.text ~= "", `Missing text in {dialogueId}/{nodeId}`)
+        for _, choice in node.choices or {} do
+            assert(
+                if choice.action then nodeActions[choice.action] else dialogue.nodes[choice.nextNode],
+                `Invalid choice in {dialogueId}/{nodeId}`
+            )
         end
     end
 end
@@ -121,8 +124,7 @@ local function showNode(player, session, nodeId)
         text = node.text,
         choices = labels,
         focus = session.focus,
-        waypoint = if node.missionWaypoint then missions.getWaypoint(node.missionWaypoint)
-            else node.waypoint and waypointPosition(node.waypoint),
+        waypoint = nodeWaypoint(node),
         waypointLabel = node.waypointLabel,
         waypointTrail = node.waypointTrail,
         clearWaypoint = nodeId == "ended" or nodeId == "complete",
@@ -229,6 +231,9 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
         session.deadline = now + SESSION_TIMEOUT
         local applied = equip(session.character, pending)
         event:FireClient(player, "equipped", session.id, applied, applied and index or nil)
+        if applied and duty.finishUniform(player, session.character) then
+            sendRoute(player, catalog.dispatch.nodes.armory)
+        end
         return
     end
     local choices = session.node.choices
@@ -258,14 +263,22 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
     local choice = choices[index]
     local nextNode = choice.nextNode
     if choice.action then
-        local required = requiredWaypoints[choice.action]
-        nextNode = nodeActions[choice.action](
-            player,
-            session.character,
-            required == nil or waypointPosition(required) ~= nil
-        )
+        nextNode = nodeActions[choice.action](player, session.character)
     end
     showNode(player, session, nextNode)
+end)
+
+radio.OnServerEvent:Connect(function(player, action, offeredMission)
+    local character = player.Character
+    if action ~= "accept" or not character or type(offeredMission) ~= "string"
+        or (offeredMission == "entrance-check" and not waypointPosition("bennett")) then
+        return
+    end
+    if duty.acceptDispatch(player, character, offeredMission) then
+        sendRoute(player, if offeredMission == "hideout-clear"
+            then { missionWaypoint = offeredMission, waypointLabel = "Hideout" }
+            else { waypoint = "bennett", waypointLabel = "Entrance check" })
+    end
 end)
 
 local elapsed = 0

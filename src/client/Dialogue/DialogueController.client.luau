@@ -62,6 +62,24 @@ local function choose(index)
 end
 
 local playerGui = player:WaitForChild("PlayerGui")
+local function showRoute(payload)
+    local character = player.Character
+    if payload.clearWaypoint then
+        clearGuide()
+    end
+    if payload.waypoint and character then
+        clearGuide()
+        disposeGuide = mountGuide(
+            playerGui,
+            character,
+            payload.waypoint,
+            clearGuide,
+            payload.waypointLabel,
+            payload.waypointTrail
+        )
+    end
+end
+
 trove:Add(mountView(playerGui, state, choose, cancel))
 trove:Add(mountPrompts(playerGui, function()
     return if lockerOpen() then true else state()
@@ -77,20 +95,7 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
         end
         current = payload
         local character = player.Character
-        if payload.clearWaypoint then
-            clearGuide()
-        end
-        if payload.waypoint and character then
-            clearGuide()
-            disposeGuide = mountGuide(
-                playerGui,
-                character,
-                payload.waypoint,
-                clearGuide,
-                payload.waypointLabel,
-                payload.waypointTrail
-            )
-        end
+        showRoute(payload)
         if payload.opensLocker and character then
             clearGuide()
             lockerOpen(true)
@@ -120,6 +125,8 @@ trove:Connect(event.OnClientEvent, function(action, payload, result, itemIds)
         else
             state(payload)
         end
+    elseif action == "route" then
+        showRoute(payload)
     elseif action == "close" and current and current.id == payload then
         current = nil
         state(nil)
@@ -142,6 +149,12 @@ trove:Connect(player.CharacterRemoving, function()
     clearGuide()
     DialogueCamera.release(true)
     player:SetAttribute("StationInteractionOpen", nil)
+end)
+
+trove:Connect(player:GetAttributeChangedSignal("MissionId"), function()
+    if player:GetAttribute("MissionId") == nil then
+        clearGuide()
+    end
 end)
 
 trove:Connect(workspace:GetPropertyChangedSignal("CurrentCamera"), function()

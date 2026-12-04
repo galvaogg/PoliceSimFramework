@@ -4,10 +4,10 @@ A Roblox police simulator prototype built around an endless patrol loop. Players
 
 ## Gameplay loop
 
-1. **Go on duty.** Ask Jonas where to start your shift and follow the on-screen arrow and beam to Sergeant Reed. Reed moves the player to Police, issues the standard Glock 22, and directs the officer to Dispatcher Hayes. The player HUD shows whether the officer is on duty.
-2. **Gear up.** Talk to Carter to equip the patrol uniform, duty belt, and patches. Morgan runs the weapon shop. Officers can buy unlocks or equip a weapon they already own. Both stations require an active shift.
-3. **Respond to the call.** Follow an on-screen arrow to the assigned NPC at the call location. Talk to the NPC to learn what happened and accept the mission.
-4. **Resolve the incident.** Complete the objective at the location. Once the incident is resolved, the player becomes available for the next call.
+1. **Go on duty.** Ask Jonas where to start your shift and follow the arrow and beam to Dispatcher Hayes. Hayes puts the player on the Police team and directs them to Carter.
+2. **Gear up.** Equip the patrol uniform at Carter's locker. Then collect the free Glock 22 or another unlocked weapon from Morgan at the armory.
+3. **Respond to the call.** The first radio offer arrives 12 seconds after collecting a weapon. Accept it in the HUD and follow the waypoint.
+4. **Resolve the incident.** Complete the objective to earn cash and XP. The HUD shows the payout, and the radio offers another call after 45 seconds.
 
 ## Prototype scope
 
@@ -50,7 +50,7 @@ The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model.
 
 ## Patrol duty and ACS
 
-Start a shift with Reed and speak with Dispatcher Hayes. The **Clear the hideout** call points officers to three armed suspects. When the assigned officer approaches within sight, the suspects give a brief warning and fire an opening volley. The call is resolved after all three are defeated. The station entrance check remains available as a separate call with Bennett.
+The **Clear the hideout** call sends the assigned officer to three armed suspects. They give a brief warning and fire an opening volley when the officer approaches within sight. Defeat all three to earn $600 and 250 XP. When the hideout is unavailable, the radio offers the station entrance check. Report the entrance clear to Bennett to earn $150 and 50 XP.
 
 `src/server/Missions/MissionService.luau` owns mission assignments and progress. The hideout reserves its single set of suspects to one officer at a time. If any suspect is defeated, that encounter is spent until the server restarts. The place owns the suspects (`MissionTarget`) and destination (`MissionWaypoint`). The targets share a `MissionId` and have unique `MissionTargetId` attributes. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
 
@@ -58,7 +58,7 @@ The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the s
 
 The place also owns `Workspace.ACS_WorkSpace` with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders.
 
-Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The weapon shop offers the standard Glock 22 and four unlocks (P226, CBC Pump, MP5, and M4 [EOTech]). Prices are defined in `src/shared/ArmoryCatalog.luau`. Purchases use in-game cash, save in the player profile, and allow re-equipping a purchased weapon without another charge. Officers carry one issued weapon at a time.
+Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The Glock 22 is free. The P226 costs $500. The CBC Pump, MP5, and M4 require 250, 500, and 1,000 XP respectively, plus the price shown in the armory. Requirements and prices are defined in `src/shared/ArmoryCatalog.luau`. The active profile saves cash, XP, and unlocked purchases. Officers carry one issued weapon at a time.
 
 The shop shows weapon thumbnails in a vertical catalog. Select an entry, drag over the model to rotate it, and use the mouse wheel or zoom buttons to inspect it. A fast drag carries momentum into the spring-driven orbit, and grabbing the model again interrupts it. The shop respects the Roblox Reduce Motion setting. The original PNGs are in `assets/armory/`, and their Roblox image IDs are in `src/client/Armory/Thumbnails.luau`.
 

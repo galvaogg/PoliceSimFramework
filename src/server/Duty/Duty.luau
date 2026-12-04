@@ -5,6 +5,7 @@ local Teams = game:GetService("Teams")
 local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArmoryCatalog"))
 local playerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
 local missions = require(script.Parent.Parent.Missions.MissionService)
+local dispatch = require(script.Parent.Parent.Missions.DispatchService)
 
 local Duty = {}
 local ISSUED_TAG = "DutyWeapon"
@@ -42,6 +43,10 @@ local function issue(player, character, weapon)
             issuedTool:Destroy()
             return false, "Your profile is still loading. Try again."
         end
+        if playerStats.getXp(player) < weapon.requiredXp and not playerStats.getOwnedWeapons(player)[weapon.id] then
+            issuedTool:Destroy()
+            return false, `Reach {weapon.requiredXp} XP to unlock this weapon.`
+        end
         if not playerStats.tryBuyWeapon(player, weapon.id, weapon.price) then
             issuedTool:Destroy()
             return false, "You don't have enough cash for this weapon."
@@ -62,31 +67,28 @@ end
 function Duty.startNode(player, dialogueId)
     local status = player:GetAttribute("DutyStatus")
     local activeMission = missions.getActiveId(player)
-    if dialogueId == "reed" then
-        if activeMission == "hideout-clear" then
-            return "activeHideout"
-        end
-        return status
-    elseif dialogueId == "dispatch" and activeMission == "hideout-clear" then
-        return "assignedHideout"
-    elseif (dialogueId == "bennett" or dialogueId == "dispatch") and activeMission == "entrance-check" then
+    local stage = player:GetAttribute("PatrolStage")
+    if dialogueId == "dispatch" then
+        return if status == "available" then stage else status
+    elseif dialogueId == "bennett" and activeMission == "entrance-check" then
         return "assigned"
+    elseif dialogueId == "armory" and stage == "uniform" then
+        return "uniform"
     elseif dialogueId == "jonas" and not Duty.isOnDuty(player) then
         return "offDuty"
     end
 end
 
-function Duty.startShift(player, character, dispatchAvailable)
+function Duty.startShift(player, character)
     local status = player:GetAttribute("DutyStatus")
     if status then
-        return status
+        return Duty.startNode(player, "dispatch")
     end
     local police = Teams:FindFirstChild("Police")
     local civilian = Teams:FindFirstChild("Civilian")
     local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not dispatchAvailable or not police or not police:IsA("Team")
-        or not civilian or not civilian:IsA("Team") or not humanoid or humanoid.Health <= 0
-        or not issue(player, character, catalog[1]) then
+    if not police or not police:IsA("Team")
+        or not civilian or not civilian:IsA("Team") or not humanoid or humanoid.Health <= 0 then
         return "unavailable"
     end
     local function endOnCharacterLoss()
@@ -101,8 +103,9 @@ function Duty.startShift(player, character, dispatchAvailable)
     }
     player.Team = police
     player.Neutral = false
+    player:SetAttribute("PatrolStage", "uniform")
     player:SetAttribute("DutyStatus", "available")
-    return "available"
+    return "uniform"
 end
 
 function Duty.endShift(player, character)
@@ -113,10 +116,12 @@ function Duty.endShift(player, character)
     shifts[player] = nil
     shift.death:Disconnect()
     shift.removing:Disconnect()
+    dispatch.cancel(player)
     missions.cancel(player)
     player.Team = shift.civilian
     player.Neutral = false
     player:SetAttribute("DutyStatus", nil)
+    player:SetAttribute("PatrolStage", nil)
     local backpack = player:FindFirstChildOfClass("Backpack")
     local carried = backpack and findIssued(backpack)
     local equipped = findIssued(character)
@@ -137,19 +142,38 @@ end
 
 function Duty.collectWeapon(player, character, index)
     if not Duty.isOnDuty(player) or player.Character ~= character then
-        return false, "Start your shift with Sergeant Reed to collect a weapon."
+        return false, "Start your shift with Dispatcher Hayes to collect a weapon."
     end
     local weapon = type(index) == "number" and index % 1 == 0 and catalog[index]
     if not weapon then
         return false, "This weapon could not be issued."
     end
-    return issue(player, character, weapon)
+    local stage = player:GetAttribute("PatrolStage")
+    if stage ~= "armory" and stage ~= "patrol" then
+        return false, "Equip your patrol uniform before collecting a weapon."
+    end
+    local issued, message = issue(player, character, weapon)
+    if issued and stage == "armory" then
+        player:SetAttribute("PatrolStage", "patrol")
+        dispatch.schedule(player, character)
+    end
+    return issued, message
 end
 
-function Duty.acceptMission(player, character, missionId)
-    return Duty.isOnDuty(player)
-        and player.Character == character
-        and missions.start(player, character, missionId)
+function Duty.finishUniform(player, character)
+    if not Duty.isOnDuty(player) or player.Character ~= character
+        or player:GetAttribute("PatrolStage") ~= "uniform" or not character:GetAttribute("Locker_Uniform") then
+        return false
+    end
+    player:SetAttribute("PatrolStage", "armory")
+    return true
+end
+
+function Duty.acceptDispatch(player, character, offeredMission)
+    if type(offeredMission) == "string" and Duty.isOnDuty(player) and player.Character == character
+        and dispatch.getOffer(player) == offeredMission then
+        return dispatch.accept(player, character)
+    end
 end
 
 function Duty.completeCheck(player, character)

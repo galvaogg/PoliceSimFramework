@@ -18,6 +18,7 @@ export type Props = {
     progress: any?,
     tag: any?,
     layoutOrder: number?,
+    width: number?,
 }
 
 local color = Theme.color
@@ -30,7 +31,7 @@ return function(props: Props)
         Name = "ObjectiveCard",
         LayoutOrder = props.layoutOrder or 0,
         Size = function()
-            return UDim2.fromOffset(400, contentHeight())
+            return UDim2.fromOffset(props.width or 400, contentHeight())
         end,
         BackgroundColor3 = color.surface.panel,
         BorderSizePixel = 0,

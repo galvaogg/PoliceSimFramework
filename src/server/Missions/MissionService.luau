@@ -1,5 +1,6 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local PlayerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
 
 local TARGET_TAG = "MissionTarget"
 local WAYPOINT_TAG = "MissionWaypoint"
@@ -8,8 +9,8 @@ local OPENING_DELAY = 0.45
 local OPENING_DAMAGE = 8
 
 local definitions = {
-    ["entrance-check"] = { title = "Station entrance check", kind = "report" },
-    ["hideout-clear"] = { title = "Clear the hideout", kind = "targets" },
+    ["entrance-check"] = { title = "Station entrance check", kind = "report", cash = 150, xp = 50 },
+    ["hideout-clear"] = { title = "Clear the hideout", kind = "targets", cash = 600, xp = 250 },
 }
 
 local MissionService = {}
@@ -51,6 +52,9 @@ local function completeAssignment(assignment)
         return false
     end
     release(assignment)
+    local cash, xp = PlayerStats.awardMission(assignment.player, assignment.definition.cash, assignment.definition.xp)
+    assignment.player:SetAttribute("MissionRewardCash", cash)
+    assignment.player:SetAttribute("MissionRewardXp", xp)
     assignment.player:SetAttribute("DutyStatus", "available")
     assignment.player:SetAttribute("MissionResult", assignment.definition.title)
     return true
@@ -80,6 +84,24 @@ local function getTargets(missionId)
         end
     end
     return targets
+end
+
+local function availableTargets(missionId)
+    if reserved[missionId] or retired[missionId] or not MissionService.getWaypoint(missionId) then
+        return nil
+    end
+    local targets = getTargets(missionId)
+    return if targets and next(targets) then targets else nil
+end
+
+function MissionService.getTitle(missionId)
+    local definition = definitions[missionId]
+    return definition and definition.title
+end
+
+function MissionService.isAvailable(missionId)
+    local definition = definitions[missionId]
+    return definition ~= nil and (definition.kind ~= "targets" or availableTargets(missionId) ~= nil)
 end
 
 local function openingAim(model, character)
@@ -154,18 +176,16 @@ function MissionService.start(player, character, missionId)
     local definition = definitions[missionId]
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     if not definition or player.Parent ~= Players or player.Character ~= character or not humanoid
-        or humanoid.Health <= 0 or assignments[player] or player:GetAttribute("DutyStatus") ~= "available" then
+        or humanoid.Health <= 0 or assignments[player] or player:GetAttribute("DutyStatus") ~= "available"
+        or not PlayerStats.isLoaded(player) then
         return false
     end
 
     local targets = {}
     local total = 0
     if definition.kind == "targets" then
-        if reserved[missionId] or retired[missionId] or not MissionService.getWaypoint(missionId) then
-            return false
-        end
-        targets = getTargets(missionId)
-        if not targets or not next(targets) then
+        targets = availableTargets(missionId)
+        if not targets then
             return false
         end
         for _ in targets do

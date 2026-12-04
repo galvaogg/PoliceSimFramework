@@ -4,6 +4,7 @@
 -- (see src/client/PlayerHud/PlayerHudData.luau).
 
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
 local mountScreen = require(script.Parent.Parent.MountScreen)
@@ -54,6 +55,22 @@ return function(parent: Instance, makeData: () -> Data)
 
         -- Both groups slide in from their screen edge once, then stay put.
         local slide = Motion.spring(0, Theme.motion.slow, 1)
+        local xpCount = Motion.spring(function()
+            return data.standing().xpIntoRank
+        end, Theme.motion.slow)
+
+        local function rewardPulse(read: () -> any)
+            local scale, kick = Vide.spring(function() return 1 end, Theme.motion.slow, 0.64)
+            local last
+            Vide.effect(function()
+                local value = read()
+                if last ~= nil and value ~= last and not GuiService.ReducedMotionEnabled then
+                    kick({ position = 1.10, velocity = 0 })
+                end
+                last = value
+            end)
+            return create("UIScale")({ Scale = scale })
+        end
 
         return create("ScreenGui")({
             Name = "PlayerHudGui",
@@ -69,6 +86,7 @@ return function(parent: Instance, makeData: () -> Data)
                     Size = UDim2.fromOffset(0, 0),
                     AutomaticSize = Enum.AutomaticSize.XY,
                     BackgroundTransparency = 1,
+                    rewardPulse(data.standing),
                     ProfileCard({
                         name = data.name,
                         avatar = avatar,
@@ -81,7 +99,8 @@ return function(parent: Instance, makeData: () -> Data)
                             if not standing.next then
                                 return "MAX RANK"
                             end
-                            return `{formatNumber(standing.xpIntoRank)} / {formatNumber(standing.xpForNext)} XP`
+                            local current = if GuiService.ReducedMotionEnabled then standing.xpIntoRank else xpCount()
+                            return `{formatNumber(current)} / {formatNumber(standing.xpForNext)} XP`
                         end,
                         progress = function()
                             return data.standing().progress
@@ -97,6 +116,7 @@ return function(parent: Instance, makeData: () -> Data)
                     Size = UDim2.fromOffset(0, 0),
                     AutomaticSize = Enum.AutomaticSize.XY,
                     BackgroundTransparency = 1,
+                    rewardPulse(data.cash),
                     CashPlate({ cash = data.cash }),
                 }),
             }),

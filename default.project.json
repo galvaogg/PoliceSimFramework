@@ -13,6 +13,9 @@
       "DialogueEvent": {
         "$className": "RemoteEvent"
       },
+      "DispatchEvent": {
+        "$className": "RemoteEvent"
+      },
       "ACS_Engine": {
         "$path": "vendor/acs/engine.rbxm"
       }

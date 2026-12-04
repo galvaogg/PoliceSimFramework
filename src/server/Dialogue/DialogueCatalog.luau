@@ -12,9 +12,9 @@ local station = {
         choices = { { label = "Where do I start my shift?", nextNode = "duty" } },
     },
     duty = {
-        text = "Check in with Sergeant Reed to start your shift.",
-        waypoint = "reed",
-        waypointLabel = "Shift supervisor",
+        text = "Check in with Dispatcher Hayes to start your shift.",
+        waypoint = "dispatch",
+        waypointLabel = "Dispatch",
         waypointTrail = true,
         choices = { { label = "Thanks.", nextNode = "goodbye" } },
     },
@@ -37,78 +37,57 @@ locker.greeting = {
 }
 locker.gear = { text = "Pick the gear you need.", opensLocker = true }
 
+local uniform = {
+    text = "Equip your patrol uniform at Carter's locker first.",
+    waypoint = "carter",
+    waypointLabel = "Gear locker",
+    waypointTrail = true,
+}
+
+local armoryGuide = {
+    text = "Collect your duty weapon from Morgan at the armory.",
+    waypoint = "armory",
+    waypointLabel = "Armory",
+    waypointTrail = true,
+}
+
+local endShift = { { label = "End my shift.", action = "endShift" } }
+
 local supervisor = {
     greeting = {
         text = "Ready to go on duty?",
         choices = { { label = "Start my shift.", action = "startShift" } },
     },
     active = {
-        text = "You have an active call. Check in with Bennett at the entrance.",
-        waypoint = "bennett",
-        waypointLabel = "First call",
-        choices = { { label = "End my shift.", action = "endShift" } },
+        text = "You're on duty. Follow the assignment on your radio.",
+        choices = endShift,
     },
-    activeHideout = {
-        text = "You're assigned to the armed suspects call. Follow the waypoint to the hideout.",
-        missionWaypoint = "hideout-clear",
-        waypointLabel = "Hideout",
-        choices = { { label = "End my shift.", action = "endShift" } },
-    },
-    available = {
-        text = "You're on duty. Check in with Dispatcher Hayes for an assignment.",
-        waypoint = "dispatch",
-        waypointLabel = "Dispatch",
-        waypointTrail = true,
-        choices = { { label = "End my shift.", action = "endShift" } },
+    uniform = table.clone(uniform),
+    armory = table.clone(armoryGuide),
+    patrol = {
+        text = "You're ready to patrol. Stand by for a call from Dispatch.",
+        choices = endShift,
     },
     unavailable = {
-        text = "I can't start your shift while equipment or dispatch is unavailable.",
+        text = "I can't start your shift right now.",
         choices = { { label = "Try again.", action = "startShift" } },
     },
     ended = { text = "You're off duty. Your duty weapon has been returned." },
 }
+supervisor.uniform.choices = endShift
+supervisor.armory.choices = endShift
 
 local armory = {
+    uniform = uniform,
     greeting = {
         text = "Welcome to the armory.",
         opensArmory = true,
     },
 }
 
-local dispatch = {
-    greeting = {
-        text = "We have a report of armed suspects at a hideout. I also have a station entrance check.",
-        choices = {
-            { label = "Take the armed suspects call.", action = "acceptHideout" },
-            { label = "Accept the entrance check.", action = "acceptCheck" },
-        },
-    },
-    assigned = {
-        text = "The entrance check is assigned to you. Bennett is waiting at the entrance.",
-        waypoint = "bennett",
-        waypointLabel = "Entrance check",
-    },
-    assignedHideout = {
-        text = "The hideout is marked. Stop all the suspects to close the call.",
-        missionWaypoint = "hideout-clear",
-        waypointLabel = "Hideout",
-    },
-    hideoutUnavailable = {
-        text = "The hideout call is unavailable right now.",
-        choices = { { label = "Show available calls.", nextNode = "greeting" } },
-    },
-    unavailable = {
-        text = "The entrance check is unavailable right now.",
-        choices = { { label = "Try again.", action = "acceptCheck" } },
-    },
-}
-
 local entrance = {
     greeting = {
-        text = "Check in with Dispatcher Hayes for an assignment.",
-        waypoint = "dispatch",
-        waypointLabel = "Dispatch",
-        waypointTrail = true,
+        text = "Stand by for a call over the radio.",
     },
     assigned = {
         text = "Dispatch sent you for the entrance check. The doors are clear and the station is open. Radio it in when you're ready.",
@@ -120,8 +99,8 @@ local entrance = {
 return {
     jonas = { speaker = "Jonas", start = "greeting", nodes = station },
     carter = { speaker = "Carter", start = "greeting", nodes = locker },
-    reed = { speaker = "Sergeant Reed", start = "greeting", nodes = supervisor },
+    reed = { speaker = "Sergeant Reed", start = "duty", nodes = station },
     bennett = { speaker = "Bennett", start = "greeting", nodes = entrance },
     armory = { speaker = "Morgan", start = "greeting", nodes = armory },
-    dispatch = { speaker = "Dispatcher Hayes", start = "greeting", nodes = dispatch },
+    dispatch = { speaker = "Dispatcher Hayes", start = "greeting", nodes = supervisor },
 }

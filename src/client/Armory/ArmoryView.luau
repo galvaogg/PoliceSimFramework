@@ -1,5 +1,6 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
 local catalog = require(ReplicatedStorage.Shared.ArmoryCatalog)
 local WeaponInspect = require(script.Parent.WeaponInspect)
@@ -29,10 +30,10 @@ local TOPBAR_MIN = 58
 local STAGE_RESERVE = BOTTOM + CAROUSEL_H + 14 + BUTTON_H + 14 + 100 + 10
 
 local function priceLabel(price)
-    return if price == 0 then "Standard issue" else `${price}`
+    return if price == 0 then "Standard issue" else "$" .. tostring(price)
 end
 
-local function weaponCard(weapon, index, position, selected, issued, owned, reducedMotion, span, activate)
+local function weaponCard(weapon, index, position, selected, issued, owned, xp, reducedMotion, span, activate)
     local hovered = Vide.source(false)
     local pressed = Vide.source(false)
     local function offset()
@@ -41,9 +42,15 @@ local function weaponCard(weapon, index, position, selected, issued, owned, redu
     local function current()
         return selected().id == weapon.id
     end
+    local function locked()
+        return not owned()[weapon.id] and xp() < weapon.requiredXp
+    end
     local function availability()
         if issued() == weapon.name then
             return "Issued"
+        end
+        if locked() then
+            return `{weapon.requiredXp} XP`
         end
         return if owned()[weapon.id] or weapon.price == 0 then "Owned" else priceLabel(weapon.price)
     end
@@ -158,6 +165,40 @@ local function weaponCard(weapon, index, position, selected, issued, owned, redu
             ZIndex = 2,
         }),
         create("Frame")({
+            Name = "XpLock",
+            Position = UDim2.new(1, -34, 0, 7),
+            Size = UDim2.fromOffset(27, 27),
+            BackgroundColor3 = color.surface.dialog,
+            BorderSizePixel = 0,
+            Visible = locked,
+            ZIndex = 4,
+            create("UIStroke")({ Color = color.border.muted, Thickness = 1 }),
+            create("Frame")({
+                Name = "Shackle",
+                Position = UDim2.fromOffset(10, 6),
+                Size = UDim2.fromOffset(7, 9),
+                BackgroundTransparency = 1,
+                ZIndex = 5,
+                create("UICorner")({ CornerRadius = UDim.new(0, 4) }),
+                create("UIStroke")({ Color = color.text.primary, Thickness = 1.5 }),
+            }),
+            create("Frame")({
+                Name = "LockBody",
+                Position = UDim2.fromOffset(7, 12),
+                Size = UDim2.fromOffset(13, 9),
+                BackgroundColor3 = color.text.primary,
+                BorderSizePixel = 0,
+                ZIndex = 5,
+                create("Frame")({
+                    Position = UDim2.fromOffset(5, 3),
+                    Size = UDim2.fromOffset(3, 4),
+                    BackgroundColor3 = color.surface.dialog,
+                    BorderSizePixel = 0,
+                    ZIndex = 6,
+                }),
+            }),
+        }),
+        create("Frame")({
             Position = UDim2.fromOffset(8, 84),
             Size = UDim2.new(1, -16, 0, 38),
             BackgroundTransparency = 1,
@@ -213,7 +254,11 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
         local issued = Vide.source(initialWeapon)
         local owned = Vide.source(initialOwned or {})
         local cash = Vide.source(player:GetAttribute("Cash") or 0)
+        local xp = Vide.source(player:GetAttribute("Xp") or 0)
         local feedback = Vide.source("")
+        local rejection = Vide.source(1)
+        local failure = Vide.source(false)
+        local feedbackMotion
         local reducedMotion = Vide.source(GuiService.ReducedMotionEnabled)
         Vide.cleanup(GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"):Connect(function()
             reducedMotion(GuiService.ReducedMotionEnabled)
@@ -239,9 +284,39 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
         Vide.cleanup(player:GetAttributeChangedSignal("Cash"):Connect(function()
             cash(player:GetAttribute("Cash") or 0)
         end))
+        Vide.cleanup(player:GetAttributeChangedSignal("Xp"):Connect(function()
+            xp(player:GetAttribute("Xp") or 0)
+        end))
+
+        local function stopFeedbackMotion()
+            if feedbackMotion then
+                feedbackMotion:Disconnect()
+                feedbackMotion = nil
+            end
+            rejection(1)
+        end
+        Vide.cleanup(stopFeedbackMotion)
+
+        local function reject(message)
+            stopFeedbackMotion()
+            feedback(message)
+            failure(true)
+            UISounds.play("reject")
+            rejection(0)
+            local start = os.clock()
+            feedbackMotion = RunService.RenderStepped:Connect(function()
+                local progress = (os.clock() - start) / 0.48
+                if progress >= 1 then
+                    stopFeedbackMotion()
+                else
+                    rejection(progress)
+                end
+            end)
+        end
 
         update = function(success, message)
             if success then
+                failure(false)
                 issued(message)
                 for _, weapon in catalog do
                     if weapon.name == message and weapon.price > 0 then
@@ -251,8 +326,10 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                         break
                     end
                 end
+                feedback(message .. " issued.")
+            else
+                reject(message)
             end
-            feedback(if success then message .. " issued." else message)
         end
 
         local function indexOf()
@@ -267,6 +344,8 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                 UISounds.play("activate")
                 selected(weapon)
                 feedback("")
+                failure(false)
+                stopFeedbackMotion()
             end
         end
         local function step(direction)
@@ -285,9 +364,19 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
 
         local cards = {}
         for index, weapon in catalog do
-            cards[index] = weaponCard(weapon, index, position, selected, issued, owned, reducedMotion, span, function()
+            cards[index] = weaponCard(weapon, index, position, selected, issued, owned, xp, reducedMotion, span, function()
                 choose(weapon)
             end)
+        end
+
+        local function blockedReason(weapon)
+            if weapon.price == 0 or owned()[weapon.id] then
+                return nil
+            elseif xp() < weapon.requiredXp then
+                return `{xp()}/{weapon.requiredXp} XP required • {priceLabel(weapon.price)}`
+            end
+            local missing = weapon.price - cash()
+            return if missing > 0 then `Need {priceLabel(missing)} more` else nil
         end
 
         local function status()
@@ -300,8 +389,7 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
             elseif weapon.price == 0 or owned()[weapon.id] then
                 return "Owned. Ready to equip."
             end
-            local missing = weapon.price - cash()
-            return if missing > 0 then `Need ${missing} more` else "Available to buy"
+            return blockedReason(weapon) or "Available to buy"
         end
 
         local viewport, resetView, zoomView, orbitView = WeaponInspect(selected)
@@ -537,7 +625,7 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                     Text("body", {
                         name = "PurchaseFeedback",
                         text = status,
-                        color = color.text.secondary,
+                        color = function() return if failure() then color.accent.primary else color.text.secondary end,
                         layoutOrder = 3,
                         align = Enum.TextXAlignment.Center,
                         size = UDim2.new(1, 0, 0, 26),
@@ -551,26 +639,48 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
                             HorizontalAlignment = Enum.HorizontalAlignment.Center,
                             VerticalAlignment = Enum.VerticalAlignment.Bottom,
                         }),
-                        Button({
-                            name = "CollectWeapon",
-                            siren = "action",
-                            variant = "primary",
-                            size = UDim2.fromOffset(380, BUTTON_H),
-                            textSize = 30,
-                            text = function()
-                                local weapon = selected()
-                                if issued() == weapon.name then
-                                    return "Issued"
-                                end
-                                return if weapon.price > 0 and not owned()[weapon.id]
-                                    then "Buy  " .. priceLabel(weapon.price)
-                                    else "Equip"
+                        create("Frame")({
+                            Name = "PurchaseAction",
+                            Size = UDim2.fromOffset(380, BUTTON_H),
+                            BackgroundTransparency = 1,
+                            create("UIScale")({
+                                Scale = function()
+                                    return if reducedMotion() then 1 else 1 + 0.12 * math.sin(math.pi * rejection())
+                                end,
+                            }),
+                            Rotation = function()
+                                return if reducedMotion() then 0 else math.sin(rejection() * math.pi * 6) * (1 - rejection()) * 5
                             end,
-                            disabled = function() return issued() == selected().name end,
-                            activated = function()
-                                UISounds.play("activate")
-                                collect(table.find(catalog, selected()))
-                            end,
+                            Button({
+                                name = "CollectWeapon",
+                                siren = "action",
+                                variant = function()
+                                    return if rejection() < 1 or not blockedReason(selected()) then "primary" else "secondary"
+                                end,
+                                size = UDim2.fromScale(1, 1),
+                                textSize = 30,
+                                text = function()
+                                    local weapon = selected()
+                                    if issued() == weapon.name then
+                                        return "Issued"
+                                    elseif not owned()[weapon.id] and xp() < weapon.requiredXp then
+                                        return "Locked"
+                                    end
+                                    return if weapon.price > 0 and not owned()[weapon.id]
+                                        then "Buy  " .. priceLabel(weapon.price)
+                                        else "Equip"
+                                end,
+                                disabled = function() return issued() == selected().name end,
+                                activated = function()
+                                    local reason = blockedReason(selected())
+                                    if reason then
+                                        reject(reason)
+                                        return
+                                    end
+                                    UISounds.play("activate")
+                                    collect(table.find(catalog, selected()))
+                                end,
+                            }),
                         }),
                     }),
                 }),
