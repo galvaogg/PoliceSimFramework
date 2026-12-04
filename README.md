@@ -4,7 +4,7 @@ A Roblox police simulator prototype built around an endless patrol loop. Players
 
 ## Gameplay loop
 
-1. **Go on duty.** Ask Jonas where to start your shift and follow the on-screen arrow and beam to Sergeant Reed. Reed moves the player to Police, issues the standard Glock 22, and assigns the first call. The player HUD shows whether the officer is on duty.
+1. **Go on duty.** Ask Jonas where to start your shift and follow the on-screen arrow and beam to Sergeant Reed. Reed moves the player to Police, issues the standard Glock 22, and directs the officer to Dispatcher Hayes. The player HUD shows whether the officer is on duty.
 2. **Gear up.** Talk to Carter to equip the patrol uniform, duty belt, and patches. Morgan runs the weapon shop. Officers can buy unlocks or equip a weapon they already own. Both stations require an active shift.
 3. **Respond to the call.** Follow an on-screen arrow to the assigned NPC at the call location. Talk to the NPC to learn what happened and accept the mission.
 4. **Resolve the incident.** Complete the objective at the location. Once the incident is resolved, the player becomes available for the next call.
@@ -50,7 +50,7 @@ The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model.
 
 ## Patrol duty and ACS
 
-The first call is the station entrance check. Start a shift with Reed, follow the waypoint to Bennett, and report the entrance clear. The officer is then available for dispatch. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
+The first call is the station entrance check. Start a shift with Reed, accept the assignment from Dispatcher Hayes, and follow the waypoint to Bennett to report the entrance clear. The officer is then available for another assignment. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
 
 The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the same uniform and rig as Bennett with a different skin tone and face. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
 

@@ -43,13 +43,16 @@ local supervisor = {
         choices = { { label = "Start my shift.", action = "startShift" } },
     },
     active = {
-        text = "You're on duty. Check in with Bennett for the entrance call.",
+        text = "You have an active call. Check in with Bennett at the entrance.",
         waypoint = "bennett",
         waypointLabel = "First call",
         choices = { { label = "End my shift.", action = "endShift" } },
     },
     available = {
-        text = "Your entrance check is complete. You're available for dispatch.",
+        text = "You're on duty. Check in with Dispatcher Hayes for an assignment.",
+        waypoint = "dispatch",
+        waypointLabel = "Dispatch",
+        waypointTrail = true,
         choices = { { label = "End my shift.", action = "endShift" } },
     },
     unavailable = {
@@ -66,12 +69,35 @@ local armory = {
     },
 }
 
-local entrance = table.clone(station)
-entrance.assigned = {
-    text = "Dispatch sent you for the entrance check. The doors are clear and the station is open. Radio it in when you're ready.",
-    choices = { { label = "Report the entrance clear.", action = "completeCheck" } },
+local dispatch = {
+    greeting = {
+        text = "I have a station entrance check. Meet Bennett at the entrance and report whether it's clear.",
+        choices = { { label = "Accept the entrance check.", action = "acceptCheck" } },
+    },
+    assigned = {
+        text = "The entrance check is assigned to you. Bennett is waiting at the entrance.",
+        waypoint = "bennett",
+        waypointLabel = "Entrance check",
+    },
+    unavailable = {
+        text = "The entrance check is unavailable right now.",
+        choices = { { label = "Try again.", action = "acceptCheck" } },
+    },
 }
-entrance.complete = { text = "Dispatch copies. Entrance clear. You're available for another call." }
+
+local entrance = {
+    greeting = {
+        text = "Check in with Dispatcher Hayes for an assignment.",
+        waypoint = "dispatch",
+        waypointLabel = "Dispatch",
+        waypointTrail = true,
+    },
+    assigned = {
+        text = "Dispatch sent you for the entrance check. The doors are clear and the station is open. Radio it in when you're ready.",
+        choices = { { label = "Report the entrance clear.", action = "completeCheck" } },
+    },
+    complete = { text = "Dispatch copies. Entrance clear. You're available for another call." },
+}
 
 return {
     jonas = { speaker = "Jonas", start = "greeting", nodes = station },
@@ -79,4 +105,5 @@ return {
     reed = { speaker = "Sergeant Reed", start = "greeting", nodes = supervisor },
     bennett = { speaker = "Bennett", start = "greeting", nodes = entrance },
     armory = { speaker = "Morgan", start = "greeting", nodes = armory },
+    dispatch = { speaker = "Dispatcher Hayes", start = "greeting", nodes = dispatch },
 }

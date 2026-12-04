@@ -62,7 +62,7 @@ function Duty.startNode(player, dialogueId)
     local status = player:GetAttribute("DutyStatus")
     if dialogueId == "reed" then
         return status
-    elseif dialogueId == "bennett" and status == "active" then
+    elseif (dialogueId == "bennett" or dialogueId == "dispatch") and status == "active" then
         return "assigned"
     elseif dialogueId == "jonas" and not Duty.isOnDuty(player) then
         return "offDuty"
@@ -94,8 +94,8 @@ function Duty.startShift(player, character, dispatchAvailable)
     }
     player.Team = police
     player.Neutral = false
-    player:SetAttribute("DutyStatus", "active")
-    return "active"
+    player:SetAttribute("DutyStatus", "available")
+    return "available"
 end
 
 function Duty.endShift(player, character)
@@ -136,6 +136,14 @@ function Duty.collectWeapon(player, character, index)
         return false, "This weapon could not be issued."
     end
     return issue(player, character, weapon)
+end
+
+function Duty.acceptCheck(player, character, entranceAvailable)
+    if not Duty.isOnDuty(player) or player.Character ~= character or not entranceAvailable then
+        return "unavailable"
+    end
+    player:SetAttribute("DutyStatus", "active")
+    return "assigned"
 end
 
 function Duty.completeCheck(player, character)

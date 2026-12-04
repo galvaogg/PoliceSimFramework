@@ -22,7 +22,13 @@ local nextSessionId = 0
 local nodeActions = {
     startShift = duty.startShift,
     endShift = duty.endShift,
+    acceptCheck = duty.acceptCheck,
     completeCheck = duty.completeCheck,
+}
+
+local requiredWaypoints = {
+    startShift = "dispatch",
+    acceptCheck = "bennett",
 }
 
 for dialogueId, dialogue in catalog do
@@ -245,7 +251,12 @@ event.OnServerEvent:Connect(function(player, action, id, revision, index)
     local choice = choices[index]
     local nextNode = choice.nextNode
     if choice.action then
-        nextNode = nodeActions[choice.action](player, session.character, waypointPosition("bennett") ~= nil)
+        local required = requiredWaypoints[choice.action]
+        nextNode = nodeActions[choice.action](
+            player,
+            session.character,
+            required == nil or waypointPosition(required) ~= nil
+        )
     end
     showNode(player, session, nextNode)
 end)
