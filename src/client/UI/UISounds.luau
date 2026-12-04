@@ -1,3 +1,4 @@
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 
 local interfaceTick = "rbxasset://sounds/volume_slider.ogg"
@@ -10,9 +11,10 @@ local cues = {
     typewriter = { asset = interfaceTick, volume = 0.10, speed = 1.45 },
     dispatch = { asset = interfaceTick, volume = 0.24, speed = 0.75 },
     reject = { asset = "rbxasset://sounds/switch.wav", volume = 0.29, speed = 0.71 },
-    rewardLow = { asset = rewardPing, volume = 0.28, speed = 0.86 },
-    rewardMid = { asset = rewardPing, volume = 0.25, speed = 1.08 },
-    rewardHigh = { asset = rewardPing, volume = 0.24, speed = 1.30 },
+    rewardBass = { asset = "rbxasset://sounds/bass.wav", volume = 0.45, speed = 1.11 },
+    rewardLow = { asset = rewardPing, volume = 0.76, speed = 0.86 },
+    rewardMid = { asset = rewardPing, volume = 0.68, speed = 1.08 },
+    rewardHigh = { asset = rewardPing, volume = 0.78, speed = 1.30 },
 }
 
 local group = Instance.new("SoundGroup")
@@ -34,6 +36,10 @@ for name, cue in cues do
     sound.Parent = group
     sounds[name] = sound
 end
+
+task.spawn(function()
+    ContentProvider:PreloadAsync({ sounds.rewardBass, sounds.rewardLow, sounds.rewardMid, sounds.rewardHigh })
+end)
 
 local UISounds = {}
 local radioVoice
@@ -83,9 +89,20 @@ function UISounds.playDispatch()
 end
 
 function UISounds.playMissionReward()
-    UISounds.play("rewardLow")
-    task.delay(0.105, UISounds.play, "rewardMid")
-    task.delay(0.21, UISounds.play, "rewardHigh")
+    task.spawn(function()
+        local deadline = os.clock() + 0.9
+        while not sounds.rewardLow.IsLoaded and os.clock() < deadline do
+            task.wait()
+        end
+        if not sounds.rewardLow.IsLoaded then
+            UISounds.play(if sounds.rewardBass.IsLoaded then "rewardBass" else "activate")
+            return
+        end
+        UISounds.play("rewardBass")
+        UISounds.play("rewardLow")
+        task.delay(0.12, UISounds.play, "rewardMid")
+        task.delay(0.24, UISounds.play, "rewardHigh")
+    end)
 end
 
 return UISounds
