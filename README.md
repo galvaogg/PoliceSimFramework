@@ -50,7 +50,9 @@ The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model.
 
 ## Patrol duty and ACS
 
-The first call is the station entrance check. Start a shift with Reed, accept the assignment from Dispatcher Hayes, and follow the waypoint to Bennett to report the entrance clear. The officer is then available for another assignment. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
+Start a shift with Reed and speak with Dispatcher Hayes. The **Clear the hideout** call points officers to three armed suspects. When the assigned officer approaches within sight, the suspects give a brief warning and fire an opening volley. The call is resolved after all three are defeated. The station entrance check remains available as a separate call with Bennett.
+
+`src/server/Missions/MissionService.luau` owns mission assignments and progress. The hideout reserves its single set of suspects to one officer at a time. If any suspect is defeated, that encounter is spent until the server restarts. The place owns the suspects (`MissionTarget`) and destination (`MissionWaypoint`). The targets share a `MissionId` and have unique `MissionTargetId` attributes. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
 
 The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the same uniform and rig as Bennett with a different skin tone and face. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
 

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local catalog = require(script.Parent.DialogueCatalog)
 local duty = require(script.Parent.Parent.Duty.Duty)
+local missions = require(script.Parent.Parent.Missions.MissionService)
 local playerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
 local lockerCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockerCatalog"))
 local requiresDuty = require(ReplicatedStorage.Shared.StationAccess)
@@ -22,7 +23,12 @@ local nextSessionId = 0
 local nodeActions = {
     startShift = duty.startShift,
     endShift = duty.endShift,
-    acceptCheck = duty.acceptCheck,
+    acceptCheck = function(player, character, available)
+        return if available and duty.acceptMission(player, character, "entrance-check") then "assigned" else "unavailable"
+    end,
+    acceptHideout = function(player, character)
+        return if duty.acceptMission(player, character, "hideout-clear") then "assignedHideout" else "hideoutUnavailable"
+    end,
     completeCheck = duty.completeCheck,
 }
 
@@ -115,7 +121,8 @@ local function showNode(player, session, nodeId)
         text = node.text,
         choices = labels,
         focus = session.focus,
-        waypoint = node.waypoint and waypointPosition(node.waypoint),
+        waypoint = if node.missionWaypoint then missions.getWaypoint(node.missionWaypoint)
+            else node.waypoint and waypointPosition(node.waypoint),
         waypointLabel = node.waypointLabel,
         waypointTrail = node.waypointTrail,
         clearWaypoint = nodeId == "ended" or nodeId == "complete",

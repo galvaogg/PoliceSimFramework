@@ -48,6 +48,12 @@ local supervisor = {
         waypointLabel = "First call",
         choices = { { label = "End my shift.", action = "endShift" } },
     },
+    activeHideout = {
+        text = "You're assigned to the armed suspects call. Follow the waypoint to the hideout.",
+        missionWaypoint = "hideout-clear",
+        waypointLabel = "Hideout",
+        choices = { { label = "End my shift.", action = "endShift" } },
+    },
     available = {
         text = "You're on duty. Check in with Dispatcher Hayes for an assignment.",
         waypoint = "dispatch",
@@ -71,13 +77,25 @@ local armory = {
 
 local dispatch = {
     greeting = {
-        text = "I have a station entrance check. Meet Bennett at the entrance and report whether it's clear.",
-        choices = { { label = "Accept the entrance check.", action = "acceptCheck" } },
+        text = "We have a report of armed suspects at a hideout. I also have a station entrance check.",
+        choices = {
+            { label = "Take the armed suspects call.", action = "acceptHideout" },
+            { label = "Accept the entrance check.", action = "acceptCheck" },
+        },
     },
     assigned = {
         text = "The entrance check is assigned to you. Bennett is waiting at the entrance.",
         waypoint = "bennett",
         waypointLabel = "Entrance check",
+    },
+    assignedHideout = {
+        text = "The hideout is marked. Stop all the suspects to close the call.",
+        missionWaypoint = "hideout-clear",
+        waypointLabel = "Hideout",
+    },
+    hideoutUnavailable = {
+        text = "The hideout call is unavailable right now.",
+        choices = { { label = "Show available calls.", nextNode = "greeting" } },
     },
     unavailable = {
         text = "The entrance check is unavailable right now.",

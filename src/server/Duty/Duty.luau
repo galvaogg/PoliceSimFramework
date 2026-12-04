@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local Teams = game:GetService("Teams")
 local catalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ArmoryCatalog"))
 local playerStats = require(script.Parent.Parent.PlayerStats.PlayerStats)
+local missions = require(script.Parent.Parent.Missions.MissionService)
 
 local Duty = {}
 local ISSUED_TAG = "DutyWeapon"
@@ -60,9 +61,15 @@ end
 
 function Duty.startNode(player, dialogueId)
     local status = player:GetAttribute("DutyStatus")
+    local activeMission = missions.getActiveId(player)
     if dialogueId == "reed" then
+        if activeMission == "hideout-clear" then
+            return "activeHideout"
+        end
         return status
-    elseif (dialogueId == "bennett" or dialogueId == "dispatch") and status == "active" then
+    elseif dialogueId == "dispatch" and activeMission == "hideout-clear" then
+        return "assignedHideout"
+    elseif (dialogueId == "bennett" or dialogueId == "dispatch") and activeMission == "entrance-check" then
         return "assigned"
     elseif dialogueId == "jonas" and not Duty.isOnDuty(player) then
         return "offDuty"
@@ -106,6 +113,7 @@ function Duty.endShift(player, character)
     shifts[player] = nil
     shift.death:Disconnect()
     shift.removing:Disconnect()
+    missions.cancel(player)
     player.Team = shift.civilian
     player.Neutral = false
     player:SetAttribute("DutyStatus", nil)
@@ -138,19 +146,16 @@ function Duty.collectWeapon(player, character, index)
     return issue(player, character, weapon)
 end
 
-function Duty.acceptCheck(player, character, entranceAvailable)
-    if not Duty.isOnDuty(player) or player.Character ~= character or not entranceAvailable then
-        return "unavailable"
-    end
-    player:SetAttribute("DutyStatus", "active")
-    return "assigned"
+function Duty.acceptMission(player, character, missionId)
+    return Duty.isOnDuty(player)
+        and player.Character == character
+        and missions.start(player, character, missionId)
 end
 
 function Duty.completeCheck(player, character)
-    if not Duty.isOnDuty(player) or player.Character ~= character or player:GetAttribute("DutyStatus") ~= "active" then
+    if not Duty.isOnDuty(player) or player.Character ~= character or not missions.complete(player, "entrance-check") then
         return "greeting"
     end
-    player:SetAttribute("DutyStatus", "available")
     return "complete"
 end
 
