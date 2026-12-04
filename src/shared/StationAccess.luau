@@ -1,3 +1,3 @@
 return function(dialogueId)
-    return dialogueId ~= "jonas" and dialogueId ~= "reed"
+    return dialogueId ~= "jonas" and dialogueId ~= "reed" and dialogueId ~= "dispatch"
 end

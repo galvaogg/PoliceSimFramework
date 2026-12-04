@@ -143,6 +143,22 @@ function PlayerStats.addXp(player: Player, amount: number): (boolean, boolean)
     return true, RankCatalog.standing(profile.xp).index > before
 end
 
+function PlayerStats.awardMission(player: Player, cash: number, xp: number): (number, number)
+    local profile = profiles[player]
+    local cashAmount = validAmount(cash)
+    local xpAmount = validAmount(xp)
+    if not profile or not cashAmount or not xpAmount then
+        return 0, 0
+    end
+    local cashAwarded = math.min(cashAmount, Store.MAX_VALUE - profile.cash)
+    local xpAwarded = math.min(xpAmount, Store.MAX_VALUE - profile.xp)
+    profile.cash += cashAwarded
+    profile.xp += xpAwarded
+    profile.dirty = true
+    publish(player, profile)
+    return cashAwarded, xpAwarded
+end
+
 -- Writes the profile when it changed. Returns false only when a save was needed and failed.
 function PlayerStats.save(player: Player): boolean
     local profile = profiles[player]

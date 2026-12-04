@@ -47,7 +47,7 @@ How the Siren UI was designed and built, what is verified, and how to add more s
 
 - IDs live in `Theme.textures` (table of Decal and Image IDs in `docs/ui-design-system.md`). `ImageLabel` needs the **Image** ID, not the Decal ID. Read it with `InsertService:LoadAsset(decalId)` then `Decal.Texture`.
 - Uploads use `open_cloud_invoke` (POST `/assets/v1/assets`, scopes `asset:read asset:write`, creator is the user's userId) and need the `assets` folder approved in Assistant Settings -> MCP Permissions. `.webp` is not accepted (`kek_rays` was skipped).
-- Console noise about sounds `16537494029` and `16537489719` ("not authorized") comes from the place, not from this code.
+- Duty belts in the place use bundled Roblox sounds for holstering and drawing.
 
 ## Verifying in Studio (MCP)
 
