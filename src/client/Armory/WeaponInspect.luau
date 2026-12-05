@@ -18,7 +18,62 @@ local function boundAngle(angle)
     return Vector2.new(angle.X, math.clamp(angle.Y, -PITCH_LIMIT, PITCH_LIMIT))
 end
 
-return function(selectedWeapon)
+local function findModel(name)
+    local assets = ReplicatedStorage:FindFirstChild("SPH_Assets")
+    local models = assets and assets:FindFirstChild("WeaponModels")
+    local model = models and models:FindFirstChild(name)
+    return if model and model:IsA("Model") then model else nil
+end
+
+local function cloneModel(template)
+    local model = template:Clone()
+    for _, instance in model:GetDescendants() do
+        if instance:IsA("LuaSourceContainer") or instance:IsA("Sound") or instance:IsA("Light")
+            or instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail") then
+            instance:Destroy()
+        elseif instance:IsA("BasePart") then
+            instance.Anchored = true
+        end
+    end
+    local bounds, size = model:GetBoundingBox()
+    local grip = model:FindFirstChild("Grip")
+    local muzzle = grip and grip:FindFirstChild("Muzzle")
+    local forward = if muzzle and muzzle:IsA("Attachment") then muzzle.WorldPosition - bounds.Position
+        elseif muzzle and muzzle:IsA("BasePart") then muzzle.Position - bounds.Position
+        else Vector3.zAxis
+    forward *= Vector3.new(1, 0, 1)
+    forward = if forward.Magnitude > 0.001 then forward.Unit else Vector3.zAxis
+    model:PivotTo(model:GetPivot() - bounds.Position)
+    return model, UP:Cross(forward), size.Magnitude
+end
+
+local WeaponInspect = {}
+
+function WeaponInspect.thumbnail(name)
+    local template = findModel(name)
+    local camera = Instance.new("Camera")
+    camera.FieldOfView = FIELD_OF_VIEW
+    local world = Instance.new("WorldModel")
+    if template then
+        local model, side, diameter = cloneModel(template)
+        model.Parent = world
+        camera.CFrame = CFrame.lookAt((side + UP * 0.12).Unit * diameter * 1.1, Vector3.zero)
+    end
+
+    return create("ViewportFrame")({
+        Name = "Thumbnail",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0, 44),
+        Size = UDim2.fromOffset(110, 52),
+        BackgroundTransparency = 1,
+        CurrentCamera = camera,
+        ZIndex = 2,
+        camera,
+        world,
+    })
+end
+
+function WeaponInspect.mount(selectedWeapon)
     local camera = Instance.new("Camera")
     camera.FieldOfView = FIELD_OF_VIEW
     local world = Instance.new("WorldModel")
@@ -91,9 +146,7 @@ return function(selectedWeapon)
 
     Vide.effect(function()
         local name = selectedWeapon().name
-        local engine = ReplicatedStorage:FindFirstChild("ACS_Engine")
-        local models = engine and engine:FindFirstChild("GunModels")
-        local template = models and models:FindFirstChild(name)
+        local template = findModel(name)
         world:ClearAllChildren()
         clearDrag()
         angle(REST_ANGLE)
@@ -101,31 +154,14 @@ return function(selectedWeapon)
         zoom(1)
         animatedZoom(1)
         reveal(if GuiService.ReducedMotionEnabled then 1 else 0)
-        if not template or not template:IsA("Model") then
+        if not template then
             subject(nil)
             return
         end
 
-        local model = template:Clone()
-        for _, instance in model:GetDescendants() do
-            if instance:IsA("LuaSourceContainer") or instance:IsA("Sound") or instance:IsA("Light")
-                or instance:IsA("ParticleEmitter") or instance:IsA("Beam") or instance:IsA("Trail") then
-                instance:Destroy()
-            elseif instance:IsA("BasePart") then
-                instance.Anchored = true
-            end
-        end
-        local bounds, size = model:GetBoundingBox()
-        local handle = model:FindFirstChild("Handle")
-        local muzzle = handle and handle:FindFirstChild("Muzzle")
-        local forward = if muzzle and muzzle:IsA("Attachment") then muzzle.WorldPosition - bounds.Position
-            elseif muzzle and muzzle:IsA("BasePart") then muzzle.Position - bounds.Position
-            else Vector3.zAxis
-        forward *= Vector3.new(1, 0, 1)
-        forward = if forward.Magnitude > 0.001 then forward.Unit else Vector3.zAxis
-        model:PivotTo(model:GetPivot() - bounds.Position)
+        local model, side, diameter = cloneModel(template)
         model.Parent = world
-        subject({ side = UP:Cross(forward), diameter = size.Magnitude })
+        subject({ side = side, diameter = diameter })
     end)
 
     Vide.effect(function()
@@ -238,3 +274,5 @@ return function(selectedWeapon)
 
     return viewport, reset, adjustZoom, nudge
 end
+
+return WeaponInspect

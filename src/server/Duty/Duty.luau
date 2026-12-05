@@ -30,9 +30,10 @@ local function issue(player, character, weapon)
     if current and current.Name == weapon.name then
         return true, weapon.name
     end
-    local tools = ServerStorage:FindFirstChild("ACS_Tools")
+    local tools = ServerStorage:FindFirstChild("SPH_Tools")
     local template = tools and tools:FindFirstChild(weapon.name)
-    if not template or not template:IsA("Tool") or not template.Archivable then
+    if not template or not template:IsA("Tool") or not template.Archivable
+        or not template:FindFirstChild("SPH_Weapon") then
         return false, "This weapon is unavailable."
     end
     local issuedTool = template:Clone()

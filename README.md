@@ -5,7 +5,7 @@ A Roblox police simulator prototype built around an endless patrol loop. Players
 ## Gameplay loop
 
 1. **Go on duty.** Ask Jonas where to start your shift and follow the arrow and beam to Dispatcher Hayes. Hayes puts the player on the Police team and directs them to Carter.
-2. **Gear up.** Equip the patrol uniform at Carter's locker. Then collect the free Glock 22 or another unlocked weapon from Morgan at the armory.
+2. **Gear up.** Equip the patrol uniform at Carter's locker. Then collect the free P320 or another unlocked weapon from Morgan at the armory.
 3. **Respond to the call.** The first radio offer arrives 12 seconds after collecting a weapon. Accept it in the HUD and follow the waypoint.
 4. **Resolve the incident.** Complete the objective to earn cash and XP. The HUD shows the payout, and the radio offers another call after 45 seconds.
 
@@ -48,21 +48,26 @@ The locker uses the Siren shop design system and assets from `ReplicatedStorage.
 
 The locker waypoint drives the HUD arrow and the place's `LockerGuideRig` model. The model owns two disabled curve beams in `Lanes` and red/blue beam pairs with shared tips in `Chevrons`. The client animates the authored beams locally until arrival. The HUD arrow also works in places without the rig.
 
-## Patrol duty and ACS
+## Patrol duty
 
 The **Clear the hideout** call sends the assigned officer to three armed suspects. They give a brief warning and fire an opening volley when the officer approaches within sight. Defeat all three to earn $600 and 250 XP. When the hideout is unavailable, the radio offers the station entrance check. Report the entrance clear to Bennett to earn $150 and 50 XP.
 
 `src/server/Missions/MissionService.luau` owns mission assignments and progress. The hideout reserves its single set of suspects to one officer at a time. If any suspect is defeated, that encounter is spent until the server restarts. The place owns the suspects (`MissionTarget`) and destination (`MissionWaypoint`). The targets share a `MissionId` and have unique `MissionTargetId` attributes. Ending the shift or respawning returns the officer to Civilian and removes the issued weapon. The place owns the Police and Civilian teams and their matching spawn locations.
 
-The station place owns the R6 NPCs and their dialogue prompts. Morgan uses the same uniform and rig as Bennett with a different skin tone and face. The prompts are tagged `DialoguePrompt` and use a `DialogueId` attribute. On keyboard, press **K** to interact. ACS keeps **Q/E** for leaning.
+The station place owns the R6 NPCs and their dialogue prompts. Prompts use the `DialoguePrompt` tag and a `DialogueId` attribute. On keyboard, press **K** to interact and **Q/E** to lean.
 
-The place also owns `Workspace.ACS_WorkSpace` with its `Server`, `Client`, `Breach`, `Doors`, `AI`, `DroppedGuns`, and `Ragdolls` folders.
+Morgan issues the stock SPEARHEAD P320, Taurus 82, Mossberg 590, AKS-74U, and M4A1 MODDED. The armory previews the same models used by SPEARHEAD. `src/shared/ArmoryCatalog.luau` defines prices and XP requirements. Existing purchases unlock the corresponding replacement through the original saved IDs. Officers carry one issued weapon at a time.
 
-Rojo maps the selected runtime files from `vendor/acs`. They come from the sales release `ACSWumpus1.4.5.rbxl`. The release's Config carried the previous version string, so the import corrects it to 1.4.5. The Glock 22 is free. The P226 costs $500. The CBC Pump, MP5, and M4 require 250, 500, and 1,000 XP respectively, plus the price shown in the armory. Requirements and prices are defined in `src/shared/ArmoryCatalog.luau`. The active profile saves cash, XP, and unlocked purchases. Officers carry one issued weapon at a time.
+## SPEARHEAD R6 setup
 
-The shop shows weapon thumbnails in a vertical catalog. Select an entry, drag over the model to rotate it, and use the mouse wheel or zoom buttons to inspect it. A fast drag carries momentum into the spring-driven orbit, and grabbing the model again interrupts it. The shop respects the Roblox Reduce Motion setting. The original PNGs are in `assets/armory/`, and their Roblox image IDs are in `src/client/Armory/Thumbnails.luau`.
+The runtime comes from Nyemse's [SPEARHEAD v1.3.0](https://github.com/Nyemse/SPEARHEAD). See [the license](vendor/spearhead/LICENSE) and [upstream setup](https://github.com/Nyemse/SPEARHEAD/wiki/Setup).
 
-The ACS demo arsenal, dropping, and visible chest holsters are disabled. The ACS client pauses weapon input, camera updates, and the first-person model during station interactions. Optional ACS settings, coordinates, interaction, and status overlays are disabled for the station flow, as are NVG, the medical inventory, and the demo account-age restriction. The archived bandage sound has an empty asset reference.
+- **Rojo** owns the server, player and character scripts, shared modules, configuration, remotes, and the stock armory templates. Animations, sounds, HUD, and effects that depend on Roblox instances stay in binary models. Edit the Luau sources in `vendor/spearhead`.
+- **Studio** owns `ReplicatedStorage.SPH_Assets.Ammo`, `Arms`, `Projectiles`, and `WeaponModels`. Import [SPH_PlaceAssets.rbxm](vendor/spearhead/SPH_PlaceAssets.rbxm) under ReplicatedStorage if `SPH_Assets` does not exist yet. If it does, move the four folders into the existing `SPH_Assets` and remove the empty imported wrapper. This keeps protected MeshPart data out of live sync.
+- In Studio Edit, create `Workspace.SPH_Workspace` with five Folder children named `Projectiles`, `Cache`, `Bodies`, `Shells`, and `Drops`. Set the experience avatar type to **R6 Only**. The demo map, ammo/gun boxes, and animation editing rigs are available in the original upstream package.
+- When migrating an existing place, check the Rojo reconciliation and remove remaining legacy ACS roots from that place before Play. The legacy roots are `Workspace.ACS_WorkSpace`, `ReplicatedStorage.ACS_Engine`, `ServerStorage.ACS_Tools`, `ServerScriptService.ACS_Server`, both starter containers' `ACS_Client`, and `StarterCharacterScripts.OmniDirectionalTurning` and `ScopeParallax`. Preserve the station models, teams, equipment, and mission tags.
+
+Play as a new officer and start duty with Hayes. Equip the uniform at Carter, inspect and collect the P320 from Morgan, then equip, aim, fire, and reload. Open and close dialogue with the weapon equipped, then verify camera and controls recover. Verify dispatch starts after collection and that ending duty removes the issued tool. Check Output for animation load errors. The animation IDs come directly from the provided package. If the experience lacks permission, the asset owner can grant the experience access to the existing IDs.
 
 ## Asset uploads
 
