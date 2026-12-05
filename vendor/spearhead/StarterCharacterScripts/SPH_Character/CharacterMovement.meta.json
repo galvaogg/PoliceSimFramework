@@ -1,0 +1,10 @@
+{
+  "attributes": {
+    "CanChangeWalkSpeed": true,
+    "CrouchSpeed": 0,
+    "DisableLean": false,
+    "ProneSpeed": 0,
+    "SprintSpeed": 0,
+    "WalkSpeed": 0
+  }
+}

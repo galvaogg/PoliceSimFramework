@@ -4,7 +4,6 @@ local RunService = game:GetService("RunService")
 local Vide = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Vide"))
 local catalog = require(ReplicatedStorage.Shared.ArmoryCatalog)
 local WeaponInspect = require(script.Parent.WeaponInspect)
-local thumbnails = require(script.Parent.Thumbnails)
 local ui = script.Parent.Parent.UI
 local Button = require(ui.Components.Button)
 local Motion = require(ui.Motion)
@@ -154,16 +153,7 @@ local function weaponCard(weapon, index, position, selected, issued, owned, xp, 
             ImageTransparency = function() return 0.88 - 0.38 * selectedAmount() - 0.1 * hoverAmount() end,
             ZIndex = 1,
         }),
-        create("ImageLabel")({
-            Name = "Thumbnail",
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.new(0.5, 0, 0, 44),
-            Size = UDim2.fromOffset(150, 70),
-            BackgroundTransparency = 1,
-            ScaleType = Enum.ScaleType.Fit,
-            Image = thumbnails[weapon.id],
-            ZIndex = 2,
-        }),
+        WeaponInspect.thumbnail(weapon.name),
         create("Frame")({
             Name = "XpLock",
             Position = UDim2.new(1, -34, 0, 7),
@@ -392,7 +382,7 @@ return function(playerGui, player, initialWeapon, initialOwned, collect, close)
             return blockedReason(weapon) or "Available to buy"
         end
 
-        local viewport, resetView, zoomView, orbitView = WeaponInspect(selected)
+        local viewport, resetView, zoomView, orbitView = WeaponInspect.mount(selected)
         local function ghost(name, text, width, order, activated)
             return Button({
                 name = name,

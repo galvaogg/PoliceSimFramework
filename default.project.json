@@ -16,23 +16,37 @@
       "DispatchEvent": {
         "$className": "RemoteEvent"
       },
-      "ACS_Engine": {
-        "$path": "vendor/acs/engine.rbxm"
+      "SPH_BridgeNetEvent": {
+        "$className": "RemoteEvent"
+      },
+      "AutoSerde": {
+        "$className": "Folder"
+      },
+      "SPH_Assets": {
+        "$path": "vendor/spearhead/SPH_Assets",
+        "$ignoreUnknownInstances": true,
+        "Events": {
+          "$className": "Folder",
+          "ToggleViewmodelSprint": { "$className": "BindableEvent" },
+          "PlayCharacterSound": { "$className": "RemoteEvent" },
+          "ToggleSuppressor": { "$className": "RemoteEvent" },
+          "DropGun": { "$className": "BindableEvent" }
+        }
       }
     },
     "ServerStorage": {
       "$className": "ServerStorage",
       "$ignoreUnknownInstances": true,
-      "ACS_Tools": {
-        "$path": "vendor/acs/tools.rbxm"
+      "SPH_Tools": {
+        "$path": "vendor/spearhead/SPH_Tools.rbxm"
       }
     },
     "ServerScriptService": {
       "Server": {
         "$path": "src/server"
       },
-      "ACS_Server": {
-        "$path": "vendor/acs/server.rbxm"
+      "SPH_Server": {
+        "$path": "vendor/spearhead/ServerScriptService/SPH_Server.server.luau"
       }
     },
     "StarterPlayer": {
@@ -40,21 +54,15 @@
         "Client": {
           "$path": "src/client"
         },
-        "ACS_Client": {
-          "$path": "vendor/acs/player.rbxm"
+        "SPH_Player": {
+          "$path": "vendor/spearhead/StarterPlayerScripts/SPH_Player"
         }
       },
       "StarterCharacterScripts": {
         "$className": "StarterCharacterScripts",
         "$ignoreUnknownInstances": true,
-        "ACS_Client": {
-          "$path": "vendor/acs/ACS_Client.rbxm"
-        },
-        "OmniDirectionalTurning": {
-          "$path": "vendor/acs/OmniDirectionalTurning.rbxm"
-        },
-        "ScopeParallax": {
-          "$path": "vendor/acs/ScopeParallax.rbxm"
+        "SPH_Character": {
+          "$path": "vendor/spearhead/StarterCharacterScripts/SPH_Character"
         }
       }
     }
